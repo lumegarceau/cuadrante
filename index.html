@@ -488,7 +488,7 @@ function renderPlantilla(){const em=plantilla?.emails||{},porP={};for(const[e,p]
 const IMP_DIC=(()=>{const o=[],t=(d,p,x)=>o.push({fecha:'2026-12-'+String(d).padStart(2,'0'),persona:p,...x});
  const L=c=>({tipo:'L',codigo:c}),G={tipo:'G'},M={tipo:'M'},Tt={tipo:'T'},J={juicio:true};
  // semana 1
- t(1,'luis',L('Vac'));t(1,'maqueda',M);t(1,'fran',J);
+ t(1,'luis',L('Vac'));t(1,'maqueda',M);t(1,'fran',J);t(1,'carballo',J);
  t(2,'luis',L('Vac'));t(2,'jc',L('Ap'));t(2,'elena',L('Ap'));t(2,'carballo',L('Ap'));t(2,'antonio',Tt);t(2,'julian',M);
  t(3,'luis',L('Vac'));t(3,'elena',J);t(3,'fran',J);t(3,'gonzalo',L('Ap'));t(3,'cobos',L('Ap'));t(3,'maqueda',Tt);
  t(4,'luis',L('Vac'));t(4,'elena',{...M,...J});t(4,'laura',J);t(4,'fran',L('LG'));t(4,'julian',L('LG'));t(4,'escobar',L('LG'));t(4,'gonzalo',L('Ap'));
@@ -496,7 +496,7 @@ const IMP_DIC=(()=>{const o=[],t=(d,p,x)=>o.push({fecha:'2026-12-'+String(d).pad
  // semana 2
  for(const p of['ale','elena','maqueda'])t(7,p,G);for(const p of['ale','julian','maqueda'])t(8,p,G);
  t(9,'luis',L('Vac'));t(9,'jc',J);t(9,'maqueda',L('Vac'));t(9,'julian',L('Vac'));t(9,'escobar',L('LG'));t(9,'fran',L('LG'));t(9,'antonio',L('Ap'));t(9,'ale',Tt);t(9,'gonzalo',Tt);
- t(10,'luis',{...L('Vac'),...J});t(10,'jc',Tt);t(10,'maqueda',J);t(10,'antonio',L('Ap'));
+ t(10,'luis',{...L('Vac'),...J});t(10,'jc',Tt);t(10,'maqueda',J);t(10,'antonio',L('Ap'));t(10,'fran',L('LG'));
  t(11,'luis',L('Vac'));t(11,'fran',J);t(11,'elena',L('Ap'));t(11,'maqueda',L('Vac'));t(11,'jc',L('Ap'));t(11,'ale',L('Ap'));t(11,'laura',Tt);t(11,'julian',Tt);
  t(12,'cobos',G);
  // semana 3
