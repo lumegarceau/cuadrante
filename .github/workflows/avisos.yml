@@ -24,3 +24,14 @@ jobs:
       - run: npm install --no-save --no-audit --no-fund firebase-admin@12
       - run: node avisos.js
         env:
+          FIREBASE_SA: ${{ secrets.FIREBASE_SA }}
+      # GitHub para las tareas programadas si el repositorio pasa 60 días sin cambios.
+      - name: Mantener activo
+        run: |
+          ultimo=$(git log -1 --format=%ct); ahora=$(date +%s)
+          if [ $((ahora - ultimo)) -gt 4320000 ]; then
+            git config user.name "cuadrante-bot"
+            git config user.email "cuadrante-bot@users.noreply.github.com"
+            git commit --allow-empty -m "Mantener activo"
+            git push
+          fi
