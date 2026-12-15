@@ -4,7 +4,7 @@
 <meta name="theme-color" content="#0b2257">
 <link rel="manifest" href="manifest.json">
 <link rel="icon" href="icon-192.png">
-<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Cuadrante">
@@ -206,9 +206,19 @@ main{padding-top:10px}
  nav.tabs button{padding:0 13px;min-height:42px;font-size:14px;gap:6px}nav.tabs button svg{width:18px;height:18px}
  .calcard{border-radius:18px;margin:0 -2px}.c{padding:5px 3px 6px}.c .n{font-size:13.5px}.c.hoy .n{padding:1px 5px;border-radius:7px}
  .ch{font-size:8.6px;letter-spacing:-.02em}.c{padding:5px 2px 6px}.cal .h{font-size:11px;padding:10px 0}.legend .sep{display:none}}
-@media(prefers-reduced-motion:reduce){.toast{transition:none}}
+#splash{position:fixed;inset:0;z-index:100;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;color:#fff;
+ background:radial-gradient(80% 60% at 50% 40%,#1a49b5 0%,rgba(26,73,181,0) 70%),linear-gradient(160deg,#061636 0%,#0b2257 55%,#0e2f78 100%);transition:opacity .45s}
+#splash img{width:min(62vw,300px);height:auto;filter:drop-shadow(0 12px 30px rgba(0,0,0,.45));animation:sp-in .7s ease-out both}
+#splash .sp-t{font-size:30px;font-weight:800;letter-spacing:-.02em}
+#splash .sp-l{width:140px;height:4px;border-radius:2px;background:rgba(255,255,255,.18);overflow:hidden}
+#splash .sp-l i{display:block;width:40%;height:100%;border-radius:2px;background:#f5c400;animation:sp-bar 1.1s ease-in-out infinite}
+#splash.out{opacity:0;pointer-events:none}
+@keyframes sp-in{from{opacity:0;transform:scale(.88)}to{opacity:1;transform:none}}
+@keyframes sp-bar{0%{transform:translateX(-100%)}100%{transform:translateX(250%)}}
+@media(prefers-reduced-motion:reduce){.toast{transition:none}#splash img,#splash .sp-l i{animation:none}}
 </style></head>
 <body>
+<div id="splash" role="status" aria-label="Cargando"><img src="splash.png" alt=""><div class="sp-t">Cuadrante</div><div class="sp-l"><i></i></div></div>
 <div class="auth" id="auth" hidden><div class="box" id="authbox"></div></div>
 
 <header>
@@ -322,6 +332,10 @@ const fb=initializeApp(CFG),auth=getAuth(fb);
 let db;try{db=initializeFirestore(fb,{localCache:persistentLocalCache()})}catch(e){db=initializeFirestore(fb,{})}
 
 const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
+/* ---------- pantalla de carga ---------- */
+const T_SPLASH=Date.now();let splashFuera=false;
+function ocultarSplash(){if(splashFuera)return;splashFuera=true;const el=document.getElementById('splash');if(!el)return;setTimeout(()=>{el.classList.add('out');setTimeout(()=>el.remove(),500)},Math.max(0,1100-(Date.now()-T_SPLASH)))}
+setTimeout(ocultarSplash,9000);
 /* ---------- instalar como app ---------- */
 let promptInst=null;
 const instalada=()=>matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
@@ -638,7 +652,7 @@ async function activarAvisos(){const st=$('#notifst');
 
 /* ---------- datos ---------- */
 function subMes(){unsubMes?.();const y=cur.getFullYear(),m=cur.getMonth(),a=iso(new Date(y,m,-7)),b=iso(new Date(y,m+1,8));
- unsubMes=onSnapshot(query(collection(db,'turnos'),where('fecha','>=',a),where('fecha','<=',b)),sn=>{status('');
+ unsubMes=onSnapshot(query(collection(db,'turnos'),where('fecha','>=',a),where('fecha','<=',b)),sn=>{status('');ocultarSplash();
   for(const k of Object.keys(T)){const f=k.slice(0,10);if(f>=a&&f<=b)delete T[k]}sn.docs.forEach(d=>{const x=d.data();if(x?.fecha&&x?.persona)T[x.fecha+'|'+x.persona]=x});if(tab==='cuadrante')renderCal();if(selDia)renderInfo()},e=>status('Error al leer el cuadrante.',1))}
 async function arrancar(){if(iniciado)return;iniciado=true;$('#auth').hidden=true;status('Cargando…');
  const uref=doc(db,'usuarios',me.uid);let prev=0;
@@ -661,7 +675,7 @@ async function arrancar(){if(iniciado)return;iniciado=true;$('#auth').hidden=tru
 /* ---------- acceso ---------- */
 const box=h=>{$('#authbox').innerHTML=h;$('#auth').hidden=false};
 const errTxt=e=>({'auth/invalid-credential':'Correo o contraseña incorrectos.','auth/wrong-password':'Contraseña incorrecta.','auth/user-not-found':'No hay ninguna cuenta con ese correo. Pulsa «Crear mi cuenta».','auth/email-already-in-use':'Ese correo ya tiene cuenta. Pulsa «Ya tengo cuenta» y entra.','auth/weak-password':'La contraseña debe tener al menos 6 caracteres.','auth/invalid-email':'El correo no es válido.','auth/too-many-requests':'Demasiados intentos. Espera unos minutos.','auth/network-request-failed':'Sin conexión.'}[e.code]||'Error: '+(e.message||e));
-function pantallaLogin(modo='entrar'){box(`${puedeInstalar()?'<button class="inst" data-instalar style="margin-bottom:14px"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 2v8m0 0L4.8 6.8M8 10l3.2-3.2M3 13h10" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>Instalar app</button>':''}<h2>Cuadrante</h2><p>${modo==='entrar'?'Entra con tu correo. La sesión se queda abierta.':'Crea tu cuenta con el correo que has dado a tu jefe.'}</p>
+function pantallaLogin(modo='entrar'){ocultarSplash();box(`${puedeInstalar()?'<button class="inst" data-instalar style="margin-bottom:14px"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 2v8m0 0L4.8 6.8M8 10l3.2-3.2M3 13h10" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>Instalar app</button>':''}<h2>Cuadrante</h2><p>${modo==='entrar'?'Entra con tu correo. La sesión se queda abierta.':'Crea tu cuenta con el correo que has dado a tu jefe.'}</p>
  <form id="lf-auth" class="form"><label>Correo<input type="email" id="a-em" autocomplete="email" required></label><label>Contraseña<input type="password" id="a-pw" autocomplete="${modo==='entrar'?'current-password':'new-password'}" required minlength="6"></label>
  <p class="err" id="a-err"></p><button class="btn" type="submit">${modo==='entrar'?'Entrar':'Crear mi cuenta'}</button></form>
  <button class="linkb" data-amodo="${modo==='entrar'?'crear':'entrar'}">${modo==='entrar'?'Es mi primera vez: crear mi cuenta':'Ya tengo cuenta: entrar'}</button><br>
@@ -669,11 +683,11 @@ function pantallaLogin(modo='entrar'){box(`${puedeInstalar()?'<button class="ins
  $('#lf-auth').onsubmit=async ev=>{ev.preventDefault();const em=$('#a-em').value.trim().toLowerCase(),pw=$('#a-pw').value;$('#a-err').textContent='';
   try{if(modo==='entrar')await signInWithEmailAndPassword(auth,em,pw);else{const c=await createUserWithEmailAndPassword(auth,em,pw);await sendEmailVerification(c.user)}}catch(e){$('#a-err').textContent=errTxt(e)}};
  const o=$('#a-olv');if(o)o.onclick=async()=>{const em=$('#a-em').value.trim();if(!em){$('#a-err').textContent='Escribe primero tu correo.';return}try{await sendPasswordResetEmail(auth,em);$('#a-err').textContent='Te hemos enviado un correo para cambiar la contraseña (mira también en spam).'}catch(e){$('#a-err').textContent=errTxt(e)}}}
-function pantallaVerificar(){box(`<h2>Revisa tu correo</h2><p>Te hemos enviado un enlace a <b>${esc(me.email)}</b>. Púlsalo para confirmar que el correo es tuyo (si no lo ves, mira en spam) y vuelve aquí.</p>
+function pantallaVerificar(){ocultarSplash();box(`<h2>Revisa tu correo</h2><p>Te hemos enviado un enlace a <b>${esc(me.email)}</b>. Púlsalo para confirmar que el correo es tuyo (si no lo ves, mira en spam) y vuelve aquí.</p>
  <div class="acts"><button class="btn" id="v-ok">Ya lo he confirmado</button><button class="btn sec" id="v-re">Reenviar correo</button></div><p class="err" id="v-err"></p><button class="linkb" data-salir>Usar otro correo</button>`);
  $('#v-ok').onclick=async()=>{await me.reload();if(me.emailVerified){await me.getIdToken(true);entrar(me)}else $('#v-err').textContent='Todavía no consta como confirmado. Pulsa el enlace del correo.'};
  $('#v-re').onclick=async()=>{try{await sendEmailVerification(me);$('#v-err').textContent='Correo reenviado.'}catch(e){$('#v-err').textContent=errTxt(e)}}}
-function pantallaNoAutorizado(){box(`<h2>Correo no autorizado</h2><p>El correo <b>${esc(email)}</b> todavía no está en la plantilla. Pide a un jefe o a un administrador que lo añada en la pestaña «Plantilla» y vuelve a entrar.</p><div class="acts"><button class="btn" id="r-again">Volver a comprobar</button><button class="btn sec" data-salir>Cerrar sesión</button></div>`);$('#r-again').onclick=()=>entrar(me)}
+function pantallaNoAutorizado(){ocultarSplash();box(`<h2>Correo no autorizado</h2><p>El correo <b>${esc(email)}</b> todavía no está en la plantilla. Pide a un jefe o a un administrador que lo añada en la pestaña «Plantilla» y vuelve a entrar.</p><div class="acts"><button class="btn" id="r-again">Volver a comprobar</button><button class="btn sec" data-salir>Cerrar sesión</button></div>`);$('#r-again').onclick=()=>entrar(me)}
 
 let unsubPlan=null;
 function entrar(u){me=u;email=(u.email||'').toLowerCase();
