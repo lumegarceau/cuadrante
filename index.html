@@ -227,6 +227,7 @@ tr.tot td{font-weight:800;border-top:2px solid var(--line);border-bottom:0}
 
 <section id="t-plantilla" hidden>
   <div class="card"><h3 style="margin:0 0 4px">Correos de la plantilla</h3><p class="note" style="margin:0 0 10px">Solo pueden entrar los correos de esta lista. Cada uno se crea la cuenta con su correo y su contraseña. Los jefes y quien marques como administrador pueden editar esta lista.</p><div id="plan"></div></div>
+  <div class="card"><h3 style="margin:0 0 4px">Cargar diciembre 2026</h3><p class="note" style="margin:0 0 10px">Mete en la app el cuadrante de diciembre de la hoja del tablón: tardes, libres, juicios, fines de semana y festivos, y los grupos de refuerzo de las semanas del 21 (C) y del 28 (A). Sustituye lo que hubiera apuntado esos días para esas personas. Se puede repetir sin duplicar nada.</p><button class="btn" id="imp-dic">Cargar diciembre</button> <span class="note" id="imp-st"></span></div>
 </section>
 </main>
 
@@ -364,7 +365,7 @@ function renderInfo(){const s=selDia,r=dia(s),lab=laborable(s),f=festivo(s),g=gr
 
 function renderEditor(){const s=selDia,lab=laborable(s),id=editP,o=T[s+'|'+id]||{},b=base(s,id,T),e=ef(s,id);
  const opts=(lab?[['M','Mañana'],['T','Tarde'],['L','Libre']]:[['G','Trabaja'],['L','Libre']]).map(([k,n])=>`<option value="${k}"${o.tipo===k?' selected':''}>${n}</option>`).join('');
- const quien=esJefe()?`<label>Funcionario<select id="ed-p">${P.map(p=>`<option value="${p.id}"${p.id===id?' selected':''}>${esc(p.n)}</option>`).join('')}</select></label>`:'';
+ const quien=esAdmin()?`<label>Funcionario<select id="ed-p">${P.map(p=>`<option value="${p.id}"${p.id===id?' selected':''}>${esc(p.n)}</option>`).join('')}</select></label>`:'';
  $('#ded').innerHTML=`<div class="card"><h4 style="margin-top:0">${id===yo?'MI DÍA':'CAMBIAR A '+esc(PID[id].n.toUpperCase())}</h4><div class="form">${quien}
  <label>Turno<select id="ed-t"><option value="">Según cuadrante (${nombreTipo[b]})</option>${opts}</select></label>
  <label id="w-cod" class="${o.tipo==='L'?'':'hid'}">Motivo<select id="ed-c"><option value="">Elige…</option>${COD.map(([k,n])=>`<option value="${k}"${o.codigo===k?' selected':''}>${k} — ${n}</option>`).join('')}</select></label>
@@ -483,6 +484,43 @@ function renderPlantilla(){const em=plantilla?.emails||{},porP={};for(const[e,p]
  $('#plan').innerHTML=P.map(p=>{const e=(porP[p.id]||[])[0]||'';return`<div class="form" style="padding:10px 0;border-bottom:1px solid var(--line)"><label>${esc(p.n)} <span class="note">${esc(p.cargo)}</span><input type="email" data-pe="${p.id}" value="${esc(e)}" placeholder="correo@ejemplo.com" autocomplete="off"></label>
  ${p.r!=='jefe'?`<label class="chk"><input type="checkbox" data-adm="${p.id}"${e&&plantilla?.admins?.includes(e)?' checked':''}${e?'':' disabled'}>Administrador (puede editar esta lista, festivos y grupos)</label>`:''}</div>`}).join('')+'<div class="acts" style="margin-top:12px"><button class="btn" id="plan-save">Guardar plantilla</button></div>'}
 
+/* ---------- importación diciembre 2026 (hoja del tablón) ---------- */
+const IMP_DIC=(()=>{const o=[],t=(d,p,x)=>o.push({fecha:'2026-12-'+String(d).padStart(2,'0'),persona:p,...x});
+ const L=c=>({tipo:'L',codigo:c}),G={tipo:'G'},M={tipo:'M'},Tt={tipo:'T'},J={juicio:true};
+ // semana 1
+ t(1,'luis',L('Vac'));t(1,'maqueda',M);t(1,'fran',J);
+ t(2,'luis',L('Vac'));t(2,'jc',L('Ap'));t(2,'elena',L('Ap'));t(2,'carballo',L('Ap'));t(2,'antonio',Tt);t(2,'julian',M);
+ t(3,'luis',L('Vac'));t(3,'elena',J);t(3,'fran',J);t(3,'gonzalo',L('Ap'));t(3,'cobos',L('Ap'));t(3,'maqueda',Tt);
+ t(4,'luis',L('Vac'));t(4,'elena',{...M,...J});t(4,'laura',J);t(4,'fran',L('LG'));t(4,'julian',L('LG'));t(4,'escobar',L('LG'));t(4,'gonzalo',L('Ap'));
+ for(const d of[5,6])for(const p of['jc','maqueda','elena'])t(d,p,G);
+ // semana 2
+ for(const p of['ale','elena','maqueda'])t(7,p,G);for(const p of['ale','julian','maqueda'])t(8,p,G);
+ t(9,'luis',L('Vac'));t(9,'jc',J);t(9,'maqueda',L('Vac'));t(9,'julian',L('Vac'));t(9,'escobar',L('LG'));t(9,'fran',L('LG'));t(9,'antonio',L('Ap'));t(9,'ale',Tt);t(9,'gonzalo',Tt);
+ t(10,'luis',{...L('Vac'),...J});t(10,'jc',Tt);t(10,'maqueda',J);t(10,'antonio',L('Ap'));
+ t(11,'luis',L('Vac'));t(11,'fran',J);t(11,'elena',L('Ap'));t(11,'maqueda',L('Vac'));t(11,'jc',L('Ap'));t(11,'ale',L('Ap'));t(11,'laura',Tt);t(11,'julian',Tt);
+ t(12,'cobos',G);
+ // semana 3
+ t(14,'luis',L('LG'));t(14,'ale',J);t(14,'antonio',L('Op'));
+ t(15,'escobar',M);t(15,'fran',J);t(15,'jc',L('Ap'));t(15,'elena',L('LG'));t(15,'antonio',L('Op'));
+ t(16,'fran',L('LG'));t(16,'elena',J);t(16,'antonio',L('Op'));
+ t(17,'julian',Tt);t(17,'escobar',J);t(17,'antonio',L('Op'));
+ t(18,'elena',Tt);t(18,'jc',Tt);t(18,'julian',{...L('Vac'),...J});t(18,'maqueda',L('Ap'));t(18,'laura',L('Ap'));t(18,'ale',L('Ap'));t(18,'antonio',L('Op'));
+ // semana 4
+ t(21,'antonio',L('Vac'));t(21,'escobar',L('Op'));
+ t(22,'antonio',L('Vac'));
+ t(23,'maqueda',Tt);t(23,'luis',Tt);t(23,'laura',L('LG'));t(23,'antonio',L('Vac'));
+ t(25,'fran',G);t(25,'jc',G);
+ // semana 5
+ for(const d of[28,29,30])for(const p of['luis','ale','julian','elena','maqueda'])t(d,p,L('Vac'));
+ t(28,'escobar',Tt);t(29,'carballo',Tt);t(30,'carballo',Tt);t(30,'fran',M);
+ t(31,'carballo',G);t(31,'laura',G);
+ return o})();
+async function importarDic(btn){btn.disabled=true;const st=$('#imp-st');let n=0;
+ try{for(const x of IMP_DIC){await setDoc(doc(db,'turnos',x.fecha+'_'+x.persona),{...x,por:yo,ts:Date.now()});n++;if(n%10===0)st.textContent=`${n} de ${IMP_DIC.length}…`}
+  await setDoc(doc(db,'config','cadencia'),{...cfgC,over:{...(cfgC.over||{}),'2026-12-21':'C','2026-12-28':'A'}});
+  st.textContent=`Hecho: ${n} anotaciones cargadas.`;toast('Diciembre cargado')}
+ catch(e){st.textContent=`Se cargaron ${n} de ${IMP_DIC.length}.`;fail(e)}btn.disabled=false}
+
 /* ---------- informe y avisos ---------- */
 function informe(prev){const l=cambios.filter(c=>ms(c.ts)>prev&&c.autor!==yo);
  if(l.length&&perfil.modo!=='inmediata'){$('#m2').innerHTML=`<div class="shh"><h3>Cambios desde tu última visita</h3><button class="x-btn" data-close2 aria-label="Cerrar">×</button></div><p class="note">${l.length} cambio${l.length>1?'s':''}</p><div class="list log">${l.map(linea).join('')}</div>`;$('#ov2').classList.add('on')}}
@@ -558,7 +596,7 @@ document.addEventListener('click',async ev=>{const t=ev.target.closest('button')
  if(t.id==='prev'||t.id==='next'){cur=new Date(cur.getFullYear(),cur.getMonth()+(t.id==='next'?1:-1),1);subMes();render();return}
  if(t.id==='hoy'){const h=new Date();cur=new Date(h.getFullYear(),h.getMonth(),1);subMes();render();return}
  if(t.id==='ed-save'){const s=selDia,id=editP,tipo=$('#ed-t').value,b=base(s,id,T),cod=$('#ed-c').value,hora=$('#ed-h').value,j=$('#ed-j').checked,jt=$('#ed-jt').value.trim();
-  if(id!==yo&&!esJefe())return;
+  if(id!==yo&&!esAdmin())return;
   if(tipo==='L'&&!cod){toast('Elige el motivo del libre.');return}
   const lgo=$('#ed-lg')?.value||'';if(tipo==='L'&&cod==='LG'&&!lgo){toast('Elige qué día de LG gastas.');return}
   const n={};if(tipo&&tipo!==b)n.tipo=tipo;if(tipo==='L'){n.codigo=cod;if(cod==='LG')n.lgOrigen=lgo}const te=tipo||b;
@@ -577,6 +615,7 @@ document.addEventListener('click',async ev=>{const t=ev.target.closest('button')
  if(d.fq){const q=new Set(cfgF.quitar||[]);if(cfgF.extra?.[d.fq]&&!q.has(d.fq)){const ex={...cfgF.extra};delete ex[d.fq];cfgF={...cfgF,extra:ex}}else{q.has(d.fq)?q.delete(d.fq):q.add(d.fq);cfgF={...cfgF,quitar:[...q]}}render();
   try{await setDoc(doc(db,'config','festivos'),cfgF)}catch(e){fail(e)}return}
  if(t.id==='notif'){activarAvisos();return}
+ if(t.id==='imp-dic'){importarDic(t);return}
  if(t.id==='plan-save'){const emails={},admins=[];let malo='';
   for(const i of $$('[data-pe]')){const v=i.value.trim().toLowerCase();if(!v)continue;if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(v)){malo=v;break}if(emails[v]){malo=v+' (repetido)';break}emails[v]=i.dataset.pe;if($(`[data-adm="${i.dataset.pe}"]`)?.checked)admins.push(v)}
   if(malo){toast('Correo no válido: '+malo);return}
