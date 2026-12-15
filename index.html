@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Cuadrante de trabajo</title>
-<meta name="theme-color" content="#ffffff">
+<meta name="theme-color" content="#0b2257">
 <link rel="manifest" href="manifest.json">
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="icon-192.png">
@@ -150,26 +150,92 @@ tr.tot td{font-weight:800;border-top:2px solid var(--line);border-bottom:0}
 .auth p{color:var(--mute)}
 .linkb{background:none;border:0;color:var(--acc);font-weight:600;padding:10px 0;min-height:44px;cursor:pointer}
 .err{color:var(--red);font-weight:600;min-height:1.4em;margin:4px 0}
+
+/* ===== Diseño 2: cabecera azul marino, pestañas con iconos, calendario en tarjeta ===== */
+:root{--bg:light-dark(#edf2fa,#0c1324);--card:light-dark(#ffffff,#141c30);--ink:light-dark(#0f1f44,#e8edf7);--mute:light-dark(#5f6b85,#9aa6bf);
+ --line:light-dark(#dde4f0,#26304a);--shade:light-dark(#f3f6fb,#18213a);--soft:light-dark(#e9eff9,#1d2742);--acc:light-dark(#1f5fe0,#6f9dff);
+ --navy:#0b2257;--navy2:#123b8f;--red:light-dark(#d11a1a,#ff6b6b);--today:light-dark(#e3edff,#1b2c55)}
+body{background:var(--bg)}
+header{position:relative;display:flex;align-items:center;justify-content:space-between;padding:22px max(5vw,18px) 44px;color:#fff;
+ background:radial-gradient(120% 140% at 100% 0%,#1d4fc0 0%,rgba(29,79,192,0) 55%),radial-gradient(90% 120% at 0% 0%,#1a3f9a 0%,rgba(26,63,154,0) 50%),linear-gradient(135deg,#071a45 0%,#0b2560 55%,#0e2f78 100%)}
+header::after{content:"";position:absolute;inset:auto 0 0 0;height:60px;background:radial-gradient(60% 100% at 70% 0%,rgba(99,152,255,.35),transparent 70%);pointer-events:none}
+header .hl{display:flex;align-items:center;gap:14px}
+header .logo{width:34px;height:34px;color:#fff}
+header h1{font-size:28px;font-weight:800;letter-spacing:-.02em;color:#fff}
+.menu-btn{position:relative;z-index:2;width:46px;height:46px;border:0;background:transparent;color:#fff;cursor:pointer;border-radius:12px}
+.menu-btn svg{width:30px;height:30px}
+.menu-btn:focus-visible{outline:2px solid #fff}
+.menu-pan{position:fixed;z-index:40;right:max(4vw,12px);top:70px;min-width:230px;background:var(--card);color:var(--ink);border-radius:16px;box-shadow:0 14px 40px rgba(5,20,60,.3);padding:10px}
+.menu-pan[hidden]{display:none}
+.menu-pan .me{display:grid;gap:1px;padding:8px 10px 12px;border-bottom:1px solid var(--line);margin-bottom:6px;text-align:left;font-size:13px;color:var(--mute)}
+.menu-pan .me b{font-size:16px;color:var(--ink)}
+.mi{display:flex;align-items:center;gap:10px;width:100%;min-height:44px;padding:0 10px;border:0;background:none;border-radius:10px;font-weight:600;cursor:pointer;text-align:left}
+.mi:hover{background:var(--soft)}.mi svg{width:18px;height:18px;flex:none}
+.shell{position:relative;z-index:1;margin-top:-26px;background:var(--bg);border-radius:26px 26px 0 0;min-height:60vh}
+nav.tabs{background:transparent;border-bottom:0;gap:8px;padding:16px max(3vw,10px) 6px}
+nav.tabs button{display:inline-flex;align-items:center;gap:8px;border:0;border-radius:999px;background:var(--card);color:var(--ink);padding:0 16px;min-height:46px;font-size:15px;box-shadow:0 1px 3px rgba(15,31,68,.08);margin:0}
+nav.tabs button svg{width:20px;height:20px;flex:none}
+nav.tabs button.on{background:var(--acc);color:#fff;box-shadow:0 6px 16px rgba(31,95,224,.35)}
+main{padding-top:10px}
+.calcard{background:var(--card);border-radius:22px;padding:14px 0 0;box-shadow:0 2px 10px rgba(15,31,68,.07);overflow:hidden}
+.mhead{margin:0 14px 14px}
+.mhead h2{font-size:clamp(24px,7vw,36px);color:var(--ink)}
+.nb{width:50px;height:50px;border:0;background:var(--card);box-shadow:0 2px 10px rgba(15,31,68,.14);color:var(--ink);display:grid;place-items:center}
+.nb svg{width:22px;height:22px}
+.cal{border:0;border-radius:0;box-shadow:none}
+.cal .h{background:linear-gradient(180deg,#0e2a66,#0a2056);color:#fff;border-bottom:0;border-right:1px solid rgba(255,255,255,.12);font-size:13px;font-weight:700;letter-spacing:.04em;padding:12px 2px}
+.cal .h:nth-child(1){border-top-left-radius:14px}.cal .h:nth-child(7){border-top-right-radius:14px;border-right:0}
+.c{background:var(--card);border-color:var(--line);padding:8px 7px 8px}
+.c.x,.c.nl{background:var(--shade)}
+.c .n{font-size:16px;font-weight:800;color:var(--ink)}
+.c.nl .n{color:var(--red)}
+.c.hoy{background:var(--today);box-shadow:inset 0 0 0 1.5px rgba(31,95,224,.35);border-radius:10px}
+.c.hoy .n{background:var(--acc);color:#fff!important;border-radius:9px;width:auto;height:auto;padding:2px 7px;display:inline-block;margin:0}
+.c.hoy .ch{color:var(--acc)}
+.ch{background:none;padding:0;border-radius:0;font-size:12.5px;font-weight:600;color:var(--ink);letter-spacing:.01em}
+.ch.g{background:none;color:var(--red)}
+.ch.s{border:0;background:none;color:var(--mute);font-style:italic;font-weight:500}
+.c .who{gap:2px}
+.legend{justify-content:center;align-items:center;gap:10px 14px;font-size:13px;border:0;border-radius:18px;box-shadow:0 2px 10px rgba(15,31,68,.07);padding:14px 16px;color:var(--ink)}
+.legend .sep{width:1px;height:22px;background:var(--line)}
+.legend .lred{color:var(--red);font-size:12px;letter-spacing:.04em}
+.legend .sdot{display:inline-block;font-style:italic;color:var(--mute)}
+.legend .sdot::before{content:"NOMBRE*";font-size:11px;font-weight:600}
+.legend .tri{width:18px;height:18px}.legend .rdot{width:11px;height:11px}
+@media(max-width:700px){header{padding:18px 16px 40px}header h1{font-size:25px}header .logo{width:30px;height:30px}
+ nav.tabs button{padding:0 13px;min-height:42px;font-size:14px;gap:6px}nav.tabs button svg{width:18px;height:18px}
+ .calcard{border-radius:18px;margin:0 -2px}.c{padding:5px 3px 6px}.c .n{font-size:13.5px}.c.hoy .n{padding:1px 5px;border-radius:7px}
+ .ch{font-size:8.6px;letter-spacing:-.02em}.c{padding:5px 2px 6px}.cal .h{font-size:11px;padding:10px 0}.legend .sep{display:none}}
 @media(prefers-reduced-motion:reduce){.toast{transition:none}}
 </style></head>
 <body>
 <div class="auth" id="auth" hidden><div class="box" id="authbox"></div></div>
 
-<header><div class="hl"><h1>Cuadrante</h1><button class="inst hid" data-instalar><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 2v8m0 0L4.8 6.8M8 10l3.2-3.2M3 13h10" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>Instalar app</button></div><div class="me"><span id="me">Conectando…</span><br><button class="linkb" id="salir" style="min-height:28px;padding:0;font-size:13px">Cerrar sesión</button></div></header>
+<header>
+  <div class="hl"><svg class="logo" viewBox="0 0 32 32" aria-hidden="true"><rect x="4" y="6" width="24" height="22" rx="4" fill="none" stroke="currentColor" stroke-width="2.6"/><path d="M4 12.5h24M10.5 3.5v5M21.5 3.5v5" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/><rect x="11" y="16" width="3.6" height="3.6" rx=".8" fill="currentColor"/><rect x="17.4" y="16" width="3.6" height="3.6" rx=".8" fill="currentColor"/><rect x="11" y="21.6" width="3.6" height="3.6" rx=".8" fill="currentColor"/><rect x="17.4" y="21.6" width="3.6" height="3.6" rx=".8" fill="currentColor"/></svg><h1>Cuadrante</h1></div>
+  <button class="menu-btn" id="menu" aria-label="Menú" aria-expanded="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6.5h16M4 12h16M4 17.5h16" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg></button>
+  <div class="menu-pan" id="menupan" hidden>
+    <div class="me" id="me">Conectando…</div>
+    <button class="mi hid" data-instalar><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 2v8m0 0L4.8 6.8M8 10l3.2-3.2M3 13h10" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>Instalar app</button>
+    <button class="mi" id="salir"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M6 2.5H3.5v11H6M10 5l3 3-3 3M13 8H6" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>Cerrar sesión</button>
+  </div>
+</header>
+<div class="shell">
 <nav class="tabs" id="tabs"></nav>
 <main>
 <p class="status" id="st"></p>
 
 <section id="t-cuadrante">
-  <div class="mhead"><button class="nb" id="prev" aria-label="Mes anterior">‹</button><h2 id="mtit"></h2><button class="nb" id="next" aria-label="Mes siguiente">›</button></div>
-  <div class="cal" id="cal"></div>
+  <div class="calcard"><div class="mhead"><button class="nb" id="prev" aria-label="Mes anterior"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button><h2 id="mtit"></h2><button class="nb" id="next" aria-label="Mes siguiente"><svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button></div>
+  <div class="cal" id="cal"></div></div>
   <div class="legend">
-    <span><svg class="li" viewBox="0 0 16 16"><circle cx="8" cy="8" r="6.5" fill="none" stroke="currentColor" stroke-width="1.4"/><path d="M8 4.5V8l2.5 1.5" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></svg>De tarde · toca el día para ver mañana, libres y juicios</span>
-    <span><i class="sw"></i>Festivo o fin de semana</span>
-    <span><i class="rdot"></i>Menos de 2 de tarde</span>
-    <span><svg class="tri" viewBox="0 0 16 16"><path d="M8 1.5 15 14H1z" fill="#f5b400"/><path d="M8 6v3.6M8 11.3v.5" stroke="#3a2a00" stroke-width="1.6" stroke-linecap="round"/></svg>Falta alguien a las 14:30 o a las 15:00</span>
+    <span><svg class="tri" viewBox="0 0 16 16"><path d="M8 1.5 15 14H1z" fill="#f5b400"/><path d="M8 6v3.6M8 11.3v.5" stroke="#3a2a00" stroke-width="1.6" stroke-linecap="round"/></svg>Falta 14:30 o 15:00</span><i class="sep"></i>
+    <span><i class="rdot"></i>Menos de 2 de tarde</span><i class="sep"></i>
+    <span><b class="lred">ROJO</b>Festivo o fin de semana</span><i class="sep"></i>
+    <span><i class="sdot"></i>Suplente *</span><i class="sep"></i>
     <span><i class="ndot"></i>Tu nota</span>
   </div>
+  <p class="note" style="text-align:center;margin:8px 0 0">Toca un día para ver mañana, libres y juicios.</p>
   <p class="acts" style="justify-content:center;margin-top:14px"><button class="today" id="hoy">Ir a hoy</button></p>
 </section>
 
@@ -237,6 +303,7 @@ tr.tot td{font-weight:800;border-top:2px solid var(--line);border-bottom:0}
   <div class="card"><h3 style="margin:0 0 4px">Cargar diciembre 2026</h3><p class="note" style="margin:0 0 10px">Mete en la app el cuadrante de diciembre de la hoja del tablón: tardes, libres, juicios, fines de semana y festivos, los grupos de refuerzo de las semanas del 21 (C) y del 28 (A) y la baja de Myriam hasta el 19 de enero. Sustituye lo que hubiera apuntado esos días para esas personas. Se puede repetir sin duplicar nada.</p><button class="btn" id="imp-dic">Cargar diciembre</button> <span class="note" id="imp-st"></span></div>
 </section>
 </main>
+</div>
 
 <div class="ov" id="ov"><div class="sh" role="dialog" aria-modal="true" aria-labelledby="dtit"><div id="dinfo"></div><div id="ded"></div></div></div>
 <div class="ov" id="ov2"><div class="sh" role="dialog" aria-modal="true"><div id="m2"></div></div></div>
@@ -354,12 +421,19 @@ const mesT=m=>MES[m][0]+MES[m].slice(1).toLowerCase();
 const fail=e=>{console.error(e);toast(e?.code==='permission-denied'?'No tienes permiso para guardar eso.':'No se pudo guardar. Revisa la conexión e inténtalo de nuevo.')};
 
 /* ---------- pestañas ---------- */
+const ICO={cuadrante:'<rect x="3.5" y="5" width="17" height="15.5" rx="3" fill="none" stroke="currentColor" stroke-width="2"/><path d="M3.5 9.5h17M8 3v4M16 3v4" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><path d="M8 13h2M14 13h2M8 16.5h2M14 16.5h2" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>',
+ juicios:'<path d="M12 3.5v16M6 20h12M5 7h14M7.5 7l-3 6.5h6zM16.5 7l-3 6.5h6z" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round" stroke-linecap="round"/>',
+ estad:'<rect x="4" y="12" width="4" height="8" rx="1.2" fill="currentColor"/><rect x="10" y="5" width="4" height="15" rx="1.2" fill="currentColor"/><rect x="16" y="9" width="4" height="11" rx="1.2" fill="currentColor"/>',
+ lg:'<path d="M12 3.2l2.6 5.4 5.9.8-4.3 4.1 1 5.9L12 16.6l-5.2 2.8 1-5.9-4.3-4.1 5.9-.8z" fill="currentColor"/>',
+ basica:'<circle cx="9" cy="8.5" r="3.2" fill="none" stroke="currentColor" stroke-width="2"/><path d="M3.5 19.5c.6-3.3 2.8-5 5.5-5s4.9 1.7 5.5 5M16 5.5a3 3 0 010 6M17.5 14.8c1.7.6 2.8 2.2 3.1 4.7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>',
+ jefes:'<path d="M12 3l7.5 3v5.5c0 4.4-3.1 8-7.5 9.5-4.4-1.5-7.5-5.1-7.5-9.5V6z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M9 12l2.2 2.2L15.5 10" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>',
+ plantilla:'<circle cx="12" cy="12" r="3" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 2.8v2.4M12 18.8v2.4M2.8 12h2.4M18.8 12h2.4M5.5 5.5l1.7 1.7M16.8 16.8l1.7 1.7M5.5 18.5l1.7-1.7M16.8 7.2l1.7-1.7" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>'};
 function tabsHTML(){const t=[['cuadrante','Cuadrante'],['juicios','Juicios'],['estad','Estadística'],['lg','LG']];if(esBas())t.push(['basica','Básica']);if(esJefe())t.push(['jefes','Jefes']);if(esAdmin())t.push(['plantilla','Plantilla']);
  if(!t.some(x=>x[0]===tab))tab='cuadrante';
- $('#tabs').innerHTML=t.map(([k,n])=>`<button data-tab="${k}" class="${k===tab?'on':''}">${n}${k==='jefes'&&nuevos?`<span class="badge">${nuevos}</span>`:''}</button>`).join('');
+ $('#tabs').innerHTML=t.map(([k,n])=>`<button data-tab="${k}" class="${k===tab?'on':''}"><svg viewBox="0 0 24 24" aria-hidden="true">${ICO[k]}</svg>${n}${k==='jefes'&&nuevos?`<span class="badge">${nuevos}</span>`:''}</button>`).join('');
  for(const s of $$('main>section'))s.hidden=s.id!=='t-'+tab}
 function render(){if(!yo)return;tabsHTML();
- $('#me').innerHTML=`<b>${esc(PID[yo].n)}</b> · ${esc(PID[yo].cargo)}`;
+ $('#me').innerHTML=`<b>${esc(PID[yo].n)}</b><span>${esc(PID[yo].cargo)}</span><span>${esc(email)}</span>`;
  if(tab==='cuadrante')renderCal();if(tab==='juicios')renderJuicios();if(tab==='estad'&&!statsShown){statsShown=true;calcStats()}if(tab==='basica')renderBasica();if(tab==='jefes')renderJefes();if(tab==='plantilla')renderPlantilla();if(tab==='lg')renderLG();
  if(selDia)renderInfo()}
 
@@ -616,7 +690,8 @@ onAuthStateChanged(auth,u=>{if(!u){me=null;yo=null;subs.forEach(f=>f());subs=[];
 
 /* ---------- eventos ---------- */
 document.addEventListener('click',async ev=>{const t=ev.target.closest('button');if(!t)return;const d=t.dataset;
- if('instalar' in d){instalar();return}
+ if(t.id==='menu'){const p=$('#menupan');p.hidden=!p.hidden;t.setAttribute('aria-expanded',String(!p.hidden));return}
+ if('instalar' in d){$('#menupan').hidden=true;instalar();return}
  if(d.amodo){pantallaLogin(d.amodo);return}
  if('salir' in d||t.id==='salir'){await signOut(auth);location.reload();return}
  if(d.sy){statY=d.sy;calcStats();return}
@@ -685,6 +760,7 @@ $('#pf').addEventListener('submit',async ev=>{ev.preventDefault();const f=ev.tar
  try{await addDoc(collection(db,'basica'),{per:f.per.value,cuando:f.cuando.value.trim(),txt,autor:yo,ts:serverTimestamp()});f.txt.value='';toast('Añadida')}catch(e){fail(e)}});
 $('#ff').addEventListener('submit',async ev=>{ev.preventDefault();const f=ev.target;if(!f.f.value||!f.n.value.trim())return;cfgF={...cfgF,extra:{...(cfgF.extra||{}),[f.f.value]:f.n.value.trim()}};f.reset();render();try{await setDoc(doc(db,'config','festivos'),cfgF)}catch(e){fail(e)}});
 $('#ov').addEventListener('click',e=>{if(e.target.id==='ov')cerrar()});
+document.addEventListener('click',e=>{const p=$('#menupan');if(!p.hidden&&!e.target.closest('#menupan,#menu'))p.hidden=true});
 document.addEventListener('keydown',e=>{if(e.key==='Escape')cerrar()});
 let rz;addEventListener('resize',()=>{clearTimeout(rz);rz=setTimeout(()=>{if(yo&&tab==='cuadrante')renderCal()},150)});
 botonesInst();
