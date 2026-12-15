@@ -67,7 +67,7 @@ section[hidden]{display:none}
 .ndot{position:absolute;right:6px;bottom:6px;width:6px;height:6px;border-radius:50%;background:var(--acc)}
 .legend{display:flex;flex-wrap:wrap;gap:8px 18px;font-size:13px;color:var(--mute);margin:14px 0 0;padding:12px 14px;background:var(--card);border:1px solid var(--line);border-radius:14px}
 .legend span{display:inline-flex;align-items:center;gap:7px}
-.legend .li{width:15px;height:15px}.legend .sw{display:inline-block;width:14px;height:14px;border-radius:4px;background:var(--shade);border:1px solid var(--line)}
+.legend .li{width:15px;height:15px;flex:none}.legend .sw{display:inline-block;width:14px;height:14px;border-radius:4px;background:var(--shade);border:1px solid var(--line)}
 .legend .ndot{position:static;display:inline-block}
 @media(max-width:700px){.c{min-height:104px;padding:5px 2px 6px;gap:2px}.c .n{font-size:12.5px}.c.hoy .n{width:22px;height:22px;margin:-1px 0 -1px 0}
  .ch{font-size:8px;padding:1px 2.5px;border-radius:4px;letter-spacing:-.02em}.c .who,.c .sub{gap:2px}.rdot{width:7px;height:7px}.tri{width:12px;height:12px}.cal .h{font-size:10.5px;padding:8px 0}.ndot{right:3px;bottom:3px;width:5px;height:5px}}
@@ -160,7 +160,7 @@ tr.tot td{font-weight:800;border-top:2px solid var(--line);border-bottom:0}
   <div class="mhead"><button class="nb" id="prev" aria-label="Mes anterior">‹</button><h2 id="mtit"></h2><button class="nb" id="next" aria-label="Mes siguiente">›</button></div>
   <div class="cal" id="cal"></div>
   <div class="legend">
-    <span><svg class="li" viewBox="0 0 16 16"><circle cx="8" cy="8" r="6.5" fill="none" stroke="currentColor" stroke-width="1.4"/><path d="M8 4.5V8l2.5 1.5" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></svg>Arriba: de tarde · abajo: libres y juicios</span>
+    <span><svg class="li" viewBox="0 0 16 16"><circle cx="8" cy="8" r="6.5" fill="none" stroke="currentColor" stroke-width="1.4"/><path d="M8 4.5V8l2.5 1.5" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></svg>De tarde · toca el día para ver mañana, libres y juicios</span>
     <span><i class="sw"></i>Festivo o fin de semana</span>
     <span><i class="rdot"></i>Menos de 2 de tarde</span>
     <span><svg class="tri" viewBox="0 0 16 16"><path d="M8 1.5 15 14H1z" fill="#f5b400"/><path d="M8 6v3.6M8 11.3v.5" stroke="#3a2a00" stroke-width="1.6" stroke-linecap="round"/></svg>Falta alguien a las 14:30 o a las 15:00</span>
@@ -353,9 +353,8 @@ function renderCal(){const y=cur.getFullYear(),m=cur.getMonth();$('#mtit').textC
  const chip=(t,c='')=>`<span class="ch ${c}">${esc(t)}</span>`;
  for(let d=1;d<=n;d++){const s=iso(new Date(y,m,d)),lab=laborable(s),r=dia(s);
   const who=(lab?[...r.T.map(x=>chip(PID[x.id].c)),...(r.cob?r.cob.disp.map(id=>chip(PID[id].c+'*','s')):[])]:r.G.map(x=>chip(PID[x.id].c,'g'))).join('');
-  const sub=[...r.L.map(x=>chip(PID[x.id].c+' · '+x.codigo,'l')),...r.J.map(x=>chip(PID[x.id].c+' · J','j')),...(lab?r.H.map(x=>chip(PID[x.id].c+' '+x.hora,'h')):[])].join('');
   const fl=(lab&&r.horas?triSvg:'')+(lab&&r.pocos?'<i class="rdot" aria-label="Menos de 2 de tarde"></i>':'');
-  h+=`<button class="c${lab?'':' nl'}${s===hoy?' hoy':''}" data-dia="${s}" aria-label="${esc(larga(s))}"><div class="top"><span class="n">${pad(d)}</span><span class="fl">${fl}</span></div><div class="who">${who}</div>${sub?`<div class="sub">${sub}</div>`:''}${notas[s]?'<i class="ndot"></i>':''}</button>`}
+  h+=`<button class="c${lab?'':' nl'}${s===hoy?' hoy':''}" data-dia="${s}" aria-label="${esc(larga(s))}"><div class="top"><span class="n">${pad(d)}</span><span class="fl">${fl}</span></div><div class="who">${who}</div>${notas[s]?'<i class="ndot"></i>':''}</button>`}
  const tot=off+n;for(let i=tot;i<Math.ceil(tot/7)*7;i++)h+='<div class="c x"></div>';
  $('#cal').innerHTML=h}
 
