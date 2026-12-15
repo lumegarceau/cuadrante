@@ -112,7 +112,7 @@ input:focus-visible,select:focus-visible,textarea:focus-visible,button:focus-vis
 .btn:disabled{opacity:.6}
 .acts{display:flex;flex-wrap:wrap;gap:8px}
 .hid{display:none!important}
-.list .it{display:grid;grid-template-columns:5.4em minmax(0,1fr);gap:12px;padding:12px 0;border-bottom:1px solid var(--line)}
+.list .it{display:grid;grid-template-columns:7.2em minmax(0,1fr);gap:12px;padding:12px 0;border-bottom:1px solid var(--line)}
 .list .it .t{font-weight:700;font-size:16px;line-height:1.2}
 .list .it .t small{display:block;font-size:13px;color:var(--mute);font-weight:500}
 .list .it p{margin:2px 0;font-size:15px}
@@ -134,6 +134,9 @@ tr.tot td{font-weight:800;border-top:2px solid var(--line);border-bottom:0}
 .toast{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);background:var(--ink);color:var(--card);padding:12px 16px;border-radius:12px;max-width:min(92vw,520px);font-size:15px;z-index:60;box-shadow:0 6px 24px rgba(0,0,0,.3);opacity:0;pointer-events:none;transition:opacity .2s}
 .toast.on{opacity:1}
 .note{font-size:13px;color:var(--mute)}
+.lghead{display:grid;grid-template-columns:auto minmax(0,1fr);gap:16px;align-items:center}
+.lghead .big{font-size:52px;font-weight:800;line-height:1;color:var(--acc);font-variant-numeric:tabular-nums}
+@media(max-width:480px){.lghead{grid-template-columns:1fr}}
 /* acceso */
 .auth{position:fixed;inset:0;background:var(--bg);z-index:50;display:flex;align-items:center;justify-content:center;padding:24px;overflow:auto}
 .auth[hidden]{display:none}
@@ -215,6 +218,13 @@ tr.tot td{font-weight:800;border-top:2px solid var(--line);border-bottom:0}
   <form id="ff" class="form" style="margin-top:12px"><div class="two"><label>Fecha<input type="date" name="f"></label><label>Nombre<input type="text" name="n"></label></div><div class="acts"><button class="btn sec" type="submit">Añadir festivo</button></div></form></div>
 </section>
 
+<section id="t-lg" hidden>
+  <div class="card lghead"><div><div class="big" id="lgn">—</div><div class="note" style="margin:0">días de LG pendientes</div></div><p class="note" style="margin:0">Se generan solos al trabajar: <b>escala básica</b> 1 día por sábado o domingo y 2 por festivo; <b>inspector y subinspectores</b> 2 por sábado, 3 por domingo y 3 por festivo. Un sábado o domingo festivo cuenta como sábado o domingo.</p></div>
+  <h4>PENDIENTES</h4><div class="list" id="lgpend"></div>
+  <div class="card"><h3 style="margin:0 0 8px">Añadir días</h3><form id="lgf" class="form"><div class="two"><label>Día que lo generó<input type="date" name="f" required></label><label>Nº de días<select name="n"><option>1</option><option>2</option><option>3</option></select></label></div><label>Motivo<input type="text" name="m" placeholder="p. ej. guardia del 3 de noviembre"></label><div class="acts"><button class="btn" type="submit">Añadir</button></div></form></div>
+  <h4>GASTADOS</h4><div class="list" id="lgusados"></div>
+</section>
+
 <section id="t-plantilla" hidden>
   <div class="card"><h3 style="margin:0 0 4px">Correos de la plantilla</h3><p class="note" style="margin:0 0 10px">Solo pueden entrar los correos de esta lista. Cada uno se crea la cuenta con su correo y su contraseña. Los jefes y quien marques como administrador pueden editar esta lista.</p><div id="plan"></div></div>
 </section>
@@ -247,7 +257,7 @@ const PID=Object.fromEntries(P.map(p=>[p.id,p]));
 const T1430=new Set(['ale','elena','escobar','maqueda','myriam']);
 const TARDES={1:['jc','elena','luis'],2:['ale','luis','escobar','maqueda'],3:['fran','julian','laura'],4:['carballo']};
 const GR={A:['julian','escobar','laura','carballo'],B:['myriam','ale','maqueda','fran'],C:['luis','elena','jc']};
-const COD=[['LG','Libre compensación guardia'],['Ap','Asuntos propios'],['Vac','Vacaciones'],['SS','Permiso Semana Santa'],['Nav','Permiso Navidad'],['Cur','Curso'],['Op','Licencia operación / op. familiar'],['B','Baja'],['In','Inasistencia'],['OT','Otros']];
+const COD=[['LG','Compensación (CH)'],['Ap','Asuntos propios'],['Vac','Vacaciones'],['SS','Permiso Semana Santa'],['Nav','Permiso Navidad'],['Cur','Curso'],['Op','Licencia operación / op. familiar'],['B','Baja'],['In','Inasistencia'],['OT','Otros']];
 const MES=['ENERO','FEBRERO','MARZO','ABRIL','MAYO','JUNIO','JULIO','AGOSTO','SEPTIEMBRE','OCTUBRE','NOVIEMBRE','DICIEMBRE'];
 const mes3=['ene','feb','mar','abr','may','jun','jul','ago','sep','oct','nov','dic'];
 const DIA=['domingo','lunes','martes','miércoles','jueves','viernes','sábado'];
@@ -318,13 +328,13 @@ const mesT=m=>MES[m][0]+MES[m].slice(1).toLowerCase();
 const fail=e=>{console.error(e);toast(e?.code==='permission-denied'?'No tienes permiso para guardar eso.':'No se pudo guardar. Revisa la conexión e inténtalo de nuevo.')};
 
 /* ---------- pestañas ---------- */
-function tabsHTML(){const t=[['cuadrante','Cuadrante'],['juicios','Juicios'],['estad','Estadística']];if(esBas())t.push(['basica','Básica']);if(esJefe())t.push(['jefes','Jefes']);if(esAdmin())t.push(['plantilla','Plantilla']);
+function tabsHTML(){const t=[['cuadrante','Cuadrante'],['juicios','Juicios'],['estad','Estadística'],['lg','LG']];if(esBas())t.push(['basica','Básica']);if(esJefe())t.push(['jefes','Jefes']);if(esAdmin())t.push(['plantilla','Plantilla']);
  if(!t.some(x=>x[0]===tab))tab='cuadrante';
  $('#tabs').innerHTML=t.map(([k,n])=>`<button data-tab="${k}" class="${k===tab?'on':''}">${n}${k==='jefes'&&nuevos?`<span class="badge">${nuevos}</span>`:''}</button>`).join('');
  for(const s of $$('main>section'))s.hidden=s.id!=='t-'+tab}
 function render(){if(!yo)return;tabsHTML();
  $('#me').innerHTML=`<b>${esc(PID[yo].n)}</b> · ${esc(PID[yo].cargo)}`;
- if(tab==='cuadrante')renderCal();if(tab==='juicios')renderJuicios();if(tab==='estad'&&!statsShown){statsShown=true;calcStats()}if(tab==='basica')renderBasica();if(tab==='jefes')renderJefes();if(tab==='plantilla')renderPlantilla();
+ if(tab==='cuadrante')renderCal();if(tab==='juicios')renderJuicios();if(tab==='estad'&&!statsShown){statsShown=true;calcStats()}if(tab==='basica')renderBasica();if(tab==='jefes')renderJefes();if(tab==='plantilla')renderPlantilla();if(tab==='lg')renderLG();
  if(selDia)renderInfo()}
 
 /* ---------- cuadrante ---------- */
@@ -358,12 +368,13 @@ function renderEditor(){const s=selDia,lab=laborable(s),id=editP,o=T[s+'|'+id]||
  $('#ded').innerHTML=`<div class="card"><h4 style="margin-top:0">${id===yo?'MI DÍA':'CAMBIAR A '+esc(PID[id].n.toUpperCase())}</h4><div class="form">${quien}
  <label>Turno<select id="ed-t"><option value="">Según cuadrante (${nombreTipo[b]})</option>${opts}</select></label>
  <label id="w-cod" class="${o.tipo==='L'?'':'hid'}">Motivo<select id="ed-c"><option value="">Elige…</option>${COD.map(([k,n])=>`<option value="${k}"${o.codigo===k?' selected':''}>${k} — ${n}</option>`).join('')}</select></label>
+ <label id="w-lg" class="${o.tipo==='L'&&o.codigo==='LG'?'':'hid'}">¿Qué día de LG gastas?<select id="ed-lg"><option value="">Cargando…</option></select></label>
  <label id="w-h" class="${(e.tipo==='M'||e.tipo==='T')?'':'hid'}">Hora de entrada<input type="time" id="ed-h" value="${esc(o.hora||'')}"><span class="note">En blanco: hora habitual (${horaDef(id,e.tipo)||'—'})</span></label>
  <label class="chk"><input type="checkbox" id="ed-j"${o.juicio?' checked':''}>Tiene juicio</label>
  <label id="w-j" class="${o.juicio?'':'hid'}">Detalle del juicio<input type="text" id="ed-jt" value="${esc(o.juicioTxt||'')}" placeholder="p. ej. 10:00 Penal 4"></label>
  <div class="acts"><button class="btn" id="ed-save">Guardar</button>${e.explicit?'<button class="btn sec" id="ed-reset">Volver a lo previsto</button>':''}</div></div></div>
  <div class="card"><h4 style="margin-top:0">MI NOTA (solo la ves tú)</h4><textarea id="nota">${esc(notas[s]||'')}</textarea><div class="acts" style="margin-top:8px"><button class="btn sec" id="nota-save">Guardar nota</button></div></div>`}
-function abrirDia(s){selDia=s;editP=yo;renderInfo();renderEditor();$('#ov').classList.add('on');$('#ov .sh').scrollTop=0}
+function abrirDia(s){selDia=s;editP=yo;renderInfo();renderEditor();if(!$('#w-lg').classList.contains('hid'))cargarOpcionesLG();$('#ov').classList.add('on');$('#ov .sh').scrollTop=0}
 function cerrar(){$('#ov').classList.remove('on');selDia=null}
 
 async function guardarTurno(s,id,nuevo){const k=s+'|'+id,antes=describe(ef(s,id)),prev=T[k];
@@ -423,6 +434,31 @@ async function calcStats(){const tok=++statTok,ys=anios();if(!ys.includes(statY)
  const tot=Object.fromEntries(SCOL.map(c=>[c,P.reduce((s,p)=>s+cnt[p.id][c],0)]));
  $('#stab').innerHTML=`<thead><tr><th>Funcionario</th>${SCOL.map(c=>`<th>${SHEAD[c]||c}</th>`).join('')}</tr></thead><tbody>${P.map(p=>`<tr><td>${esc(p.n)}</td>${SCOL.map(c=>`<td class="${cnt[p.id][c]?'':'z'}">${cnt[p.id][c]}</td>`).join('')}</tr>`).join('')}<tr class="tot"><td>Total</td>${SCOL.map(c=>`<td>${tot[c]}</td>`).join('')}</tr></tbody>`;
  $('#snote').textContent=fuentes.length?'Datos: '+fuentes.join(' + ')+'.':'Todavía no hay días trabajados este año.'}
+
+/* ---------- LG ---------- */
+function valorLG(s,id){const w=parse(s).getDay(),ej=JEFES.includes(id);if(w===6)return ej?2:1;if(w===0)return ej?3:1;if(festivo(s))return ej?3:2;return 0}
+function motivoLG(s){const w=parse(s).getDay();return w===6?'Sábado trabajado':w===0?'Domingo trabajado':'Festivo trabajado: '+(festivo(s)||'')}
+async function datosLG(id){const hoy=iso(new Date());
+ const[g,u,m]=await Promise.all([getDocs(query(collection(db,'turnos'),where('persona','==',id),where('tipo','==','G'))),getDocs(query(collection(db,'turnos'),where('persona','==',id),where('codigo','==','LG'))),getDocs(query(collection(db,'lg'),where('persona','==',id)))]);
+ const orig=[];
+ g.docs.forEach(d=>{const x=d.data(),n=valorLG(x.fecha,id);if(n&&x.fecha<=hoy)orig.push({key:'G:'+x.fecha,fecha:x.fecha,n,txt:motivoLG(x.fecha)})});
+ m.docs.forEach(d=>{const x=d.data();orig.push({key:'M:'+d.id,fecha:x.fecha,n:+x.n||1,txt:x.motivo||'Añadido a mano',docId:d.id})});
+ const usos=u.docs.map(d=>d.data()).filter(x=>x.tipo==='L').map(x=>({fecha:x.fecha,origen:x.lgOrigen||''}));
+ for(const o of orig){o.usados=usos.filter(x=>x.origen===o.key).length;o.resto=o.n-o.usados}
+ orig.sort((a,b)=>a.fecha.localeCompare(b.fecha));usos.sort((a,b)=>b.fecha.localeCompare(a.fecha));
+ return{orig,usos,pend:orig.reduce((s,o)=>s+Math.max(0,o.resto),0)}}
+const diaCorto=s=>DIA[parse(s).getDay()].slice(0,3)+' '+corta(s)+' '+s.slice(2,4);
+let lgTok=0;
+async function renderLG(){const tok=++lgTok;let D;try{D=await datosLG(yo)}catch(e){console.error(e);$('#lgpend').innerHTML='<div class="empty">No se pudieron leer los datos.</div>';return}if(tok!==lgTok)return;
+ $('#lgn').textContent=D.pend;
+ const pend=D.orig.filter(o=>o.resto>0);
+ $('#lgpend').innerHTML=pend.length?pend.map(o=>`<div class="it"><div class="t">${esc(diaCorto(o.fecha))}<small>${o.resto} de ${o.n} libre${o.n>1?'s':''}</small></div><div><p>${esc(o.txt)}</p>${o.docId&&!o.usados?`<button class="btn dan sm" data-blg="${o.docId}">Borrar</button>`:''}</div></div>`).join(''):'<div class="empty">No tienes días de LG pendientes.</div>';
+ const lab=k=>{const o=D.orig.find(x=>x.key===k);return o?`${diaCorto(o.fecha)} · ${o.txt}`:'sin día de origen'};
+ $('#lgusados').innerHTML=D.usos.length?D.usos.map(u=>`<div class="it"><div class="t">${esc(diaCorto(u.fecha))}<small>libre</small></div><div><p>Gastado del ${esc(lab(u.origen))}</p></div></div>`).join(''):'<div class="empty">Todavía no has gastado ninguno.</div>'}
+async function cargarOpcionesLG(){const sel=$('#ed-lg');if(!sel)return;const id=editP,s=selDia,act=(T[s+'|'+id]||{}).lgOrigen||'';sel.innerHTML='<option value="">Cargando…</option>';
+ try{const D=await datosLG(id);if(editP!==id||selDia!==s)return;const ops=D.orig.filter(o=>o.resto>0||o.key===act);
+  sel.innerHTML=ops.length?'<option value="">Elige el día…</option>'+ops.map(o=>`<option value="${esc(o.key)}"${o.key===act?' selected':''}>${esc(diaCorto(o.fecha))} · ${esc(o.txt)} (${o.key===act?'este':o.resto+' disp.'})</option>`).join(''):'<option value="">No hay días de LG pendientes</option>'}
+ catch(e){sel.innerHTML='<option value="">No se pudo cargar</option>'}}
 
 /* ---------- básica ---------- */
 function renderBasica(){const R=[['23-24','A','B','C'],['24-25','B','C','A'],['25-26','C','A','B'],['26-27','A','B','C']];
@@ -524,9 +560,10 @@ document.addEventListener('click',async ev=>{const t=ev.target.closest('button')
  if(t.id==='ed-save'){const s=selDia,id=editP,tipo=$('#ed-t').value,b=base(s,id,T),cod=$('#ed-c').value,hora=$('#ed-h').value,j=$('#ed-j').checked,jt=$('#ed-jt').value.trim();
   if(id!==yo&&!esJefe())return;
   if(tipo==='L'&&!cod){toast('Elige el motivo del libre.');return}
-  const n={};if(tipo&&tipo!==b)n.tipo=tipo;if(tipo==='L')n.codigo=cod;const te=tipo||b;
+  const lgo=$('#ed-lg')?.value||'';if(tipo==='L'&&cod==='LG'&&!lgo){toast('Elige qué día de LG gastas.');return}
+  const n={};if(tipo&&tipo!==b)n.tipo=tipo;if(tipo==='L'){n.codigo=cod;if(cod==='LG')n.lgOrigen=lgo}const te=tipo||b;
   if(hora&&(te==='M'||te==='T')&&hora!==horaDef(id,te))n.hora=hora;if(j){n.juicio=true;if(jt)n.juicioTxt=jt}
-  t.disabled=true;if(await guardarTurno(s,id,Object.keys(n).length?n:null)){toast('Guardado');renderEditor()}t.disabled=false;return}
+  t.disabled=true;if(await guardarTurno(s,id,Object.keys(n).length?n:null)){toast('Guardado');renderEditor();if(!$('#w-lg').classList.contains('hid'))cargarOpcionesLG()}t.disabled=false;return}
  if(t.id==='ed-reset'){if(await guardarTurno(selDia,editP,null))renderEditor();return}
  if(t.id==='nota-save'){const s=selDia,x=$('#nota').value.trim();try{if(x)await setDoc(priv('nota_'+s),{tipo:'nota',fecha:s,texto:x});else await deleteDoc(priv('nota_'+s));toast('Nota guardada')}catch(e){fail(e)}return}
  if(d.ej){const j=juicios.find(x=>x.id===d.ej),f=$('#jf');if(!j)return;editJ=j.id;fotoNueva=null;
@@ -535,6 +572,7 @@ document.addEventListener('click',async ev=>{const t=ev.target.closest('button')
  if(t.id==='jcancel'){resetJ();return}
  if(d.bj){if(t.dataset.ok){try{await deleteDoc(priv(d.bj));await deleteDoc(priv('foto_'+d.bj));toast('Juicio borrado')}catch(e){fail(e)}}else{t.dataset.ok=1;t.textContent='¿Seguro? Toca otra vez'}return}
  if(d.vfoto){const bx=$('#fx-'+d.vfoto);if(bx.innerHTML){bx.innerHTML='';return}bx.textContent='Cargando…';try{const x=await getDoc(priv('foto_'+d.vfoto));bx.innerHTML=x.exists()?`<img src="${esc(x.data().img)}" alt="Foto del juicio">`:'Sin foto'}catch(e){bx.textContent='No se pudo cargar'}return}
+ if(d.blg){try{await deleteDoc(doc(db,'lg',d.blg));toast('Borrado');renderLG()}catch(e){fail(e)}return}
  if(d.bp){try{await deleteDoc(doc(db,'basica',d.bp))}catch(e){fail(e)}return}
  if(d.fq){const q=new Set(cfgF.quitar||[]);if(cfgF.extra?.[d.fq]&&!q.has(d.fq)){const ex={...cfgF.extra};delete ex[d.fq];cfgF={...cfgF,extra:ex}}else{q.has(d.fq)?q.delete(d.fq):q.add(d.fq);cfgF={...cfgF,quitar:[...q]}}render();
   try{await setDoc(doc(db,'config','festivos'),cfgF)}catch(e){fail(e)}return}
@@ -547,8 +585,9 @@ document.addEventListener('click',async ev=>{const t=ev.target.closest('button')
   t.disabled=true;try{await setDoc(doc(db,'config','plantilla'),{emails,admins});toast('Plantilla guardada')}catch(e){fail(e)}t.disabled=false;return}
 });
 document.addEventListener('change',async ev=>{const t=ev.target;
- if(t.id==='ed-p'){editP=t.value;renderEditor();return}
- if(t.id==='ed-t'){const b=base(selDia,editP,T),te=t.value||b;$('#w-cod').classList.toggle('hid',t.value!=='L');$('#w-h').classList.toggle('hid',!(te==='M'||te==='T'));return}
+ if(t.id==='ed-p'){editP=t.value;renderEditor();if(!$('#w-lg').classList.contains('hid'))cargarOpcionesLG();return}
+ if(t.id==='ed-t'){const b=base(selDia,editP,T),te=t.value||b;$('#w-cod').classList.toggle('hid',t.value!=='L');const lgv=t.value==='L'&&$('#ed-c').value==='LG';$('#w-lg').classList.toggle('hid',!lgv);if(lgv)cargarOpcionesLG();$('#w-h').classList.toggle('hid',!(te==='M'||te==='T'));return}
+ if(t.id==='ed-c'){const lgv=t.value==='LG';$('#w-lg').classList.toggle('hid',!lgv);if(lgv)cargarOpcionesLG();return}
  if(t.id==='ed-j'){$('#w-j').classList.toggle('hid',!t.checked);return}
  if(t.closest('#jf')&&t.type==='radio'){jform();return}
  if(t.id==='jfoto'&&t.files[0]){try{fotoNueva=await comprimir(t.files[0]);const im=$('#jprev');im.src=fotoNueva;im.classList.remove('hid')}catch(e){toast('No se pudo leer la imagen')}return}
@@ -566,6 +605,8 @@ $('#jf').addEventListener('submit',async ev=>{ev.preventDefault();
   if(f.marcar.checked&&j.fecha){let o=T[j.fecha+'|'+yo];if(!o){const x=await getDoc(doc(db,'turnos',j.fecha+'_'+yo));if(x.exists())o=x.data()}
    const{fecha,persona,por,ts,...n}=o||{};n.juicio=true;n.juicioTxt=[j.hora,j.jur,j.sala].filter(Boolean).join(' ');await guardarTurno(j.fecha,yo,n)}
   toast('Juicio guardado');resetJ()}catch(e){fail(e)}btn.disabled=false});
+$('#lgf').addEventListener('submit',async ev=>{ev.preventDefault();const f=ev.target;if(!f.f.value)return;const btn=f.querySelector('[type=submit]');btn.disabled=true;
+ try{await addDoc(collection(db,'lg'),{persona:yo,fecha:f.f.value,n:+f.n.value,motivo:f.m.value.trim(),ts:serverTimestamp()});f.reset();toast('Añadido');renderLG()}catch(e){fail(e)}btn.disabled=false});
 $('#pf').addEventListener('submit',async ev=>{ev.preventDefault();const f=ev.target,txt=f.txt.value.trim();if(!txt)return;
  try{await addDoc(collection(db,'basica'),{per:f.per.value,cuando:f.cuando.value.trim(),txt,autor:yo,ts:serverTimestamp()});f.txt.value='';toast('Añadida')}catch(e){fail(e)}});
 $('#ff').addEventListener('submit',async ev=>{ev.preventDefault();const f=ev.target;if(!f.f.value||!f.n.value.trim())return;cfgF={...cfgF,extra:{...(cfgF.extra||{}),[f.f.value]:f.n.value.trim()}};f.reset();render();try{await setDoc(doc(db,'config','festivos'),cfgF)}catch(e){fail(e)}});
