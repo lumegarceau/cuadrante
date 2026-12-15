@@ -60,6 +60,7 @@ section[hidden]{display:none}
 .c .who,.c .sub{display:flex;flex-direction:column;align-items:flex-start;gap:3px}
 .c .sub{margin-top:auto;padding-top:4px}
 .ch{max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;background:var(--chip);color:var(--chipink);border-radius:5px;padding:2px 6px;font-size:11px;font-weight:600;letter-spacing:.01em}
+.ch.s{background:transparent;border:1px dashed var(--line);color:var(--mute)}
 .ch.g{background:var(--gua);color:var(--guaink)}.ch.l{background:var(--lib);color:var(--libink)}.ch.j{background:var(--jui);color:var(--juiink)}.ch.h{background:var(--hor);color:var(--horink)}
 .rdot{display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--red);flex:none}
 .tri{width:15px;height:15px;flex:none}
@@ -213,7 +214,7 @@ tr.tot td{font-weight:800;border-top:2px solid var(--line);border-bottom:0}
   <button class="btn sec" id="notif">Activar avisos en este móvil</button><p class="note" id="notifst"></p></div>
   <div class="card"><h3 style="margin:0 0 8px">Registro de cambios</h3>
   <label class="fld" style="max-width:16em">Funcionario<select id="lf"></select></label><div class="list log" id="log"></div></div>
-  <div class="card"><h3 style="margin:0 0 4px">Grupo que cubre las tardes</h3><p class="note" style="margin:0 0 8px">Rotación A-B-C semanal (semana del 30 nov 2026 = B). Cambia el grupo en las semanas especiales.</p><div id="cad"></div></div>
+  <div class="card"><h3 style="margin:0 0 4px">Grupo que cubre las tardes</h3><p class="note" style="margin:0 0 8px">Rotación A-B-C semanal: semana del 30 nov 2026 = B; semanas del 4 y del 11 de enero de 2027 = B y desde ahí C, A, B… Cambia el grupo en las semanas especiales.</p><div id="cad"></div></div>
   <div class="card"><h3 style="margin:0 0 8px">Festivos</h3><div id="fest"></div>
   <form id="ff" class="form" style="margin-top:12px"><div class="two"><label>Fecha<input type="date" name="f"></label><label>Nombre<input type="text" name="n"></label></div><div class="acts"><button class="btn sec" type="submit">Añadir festivo</button></div></form></div>
 </section>
@@ -227,7 +228,9 @@ tr.tot td{font-weight:800;border-top:2px solid var(--line);border-bottom:0}
 
 <section id="t-plantilla" hidden>
   <div class="card"><h3 style="margin:0 0 4px">Correos de la plantilla</h3><p class="note" style="margin:0 0 10px">Solo pueden entrar los correos de esta lista. Cada uno se crea la cuenta con su correo y su contraseña. Los jefes y quien marques como administrador pueden editar esta lista.</p><div id="plan"></div></div>
-  <div class="card"><h3 style="margin:0 0 4px">Cargar diciembre 2026</h3><p class="note" style="margin:0 0 10px">Mete en la app el cuadrante de diciembre de la hoja del tablón: tardes, libres, juicios, fines de semana y festivos, y los grupos de refuerzo de las semanas del 21 (C) y del 28 (A). Sustituye lo que hubiera apuntado esos días para esas personas. Se puede repetir sin duplicar nada.</p><button class="btn" id="imp-dic">Cargar diciembre</button> <span class="note" id="imp-st"></span></div>
+  <div class="card"><h3 style="margin:0 0 4px">Bajas y ausencias largas</h3><p class="note" style="margin:0 0 10px">La persona sale libre con ese motivo todos los días laborables del periodo, sin tener que marcarlo día a día. Lo que se apunte a mano en un día concreto manda sobre esto.</p><div id="bajas"></div>
+  <form id="bjf" class="form" style="margin-top:12px"><div class="two"><label>Funcionario<select name="p" id="bjp"></select></label><label>Motivo<select name="c"><option value="B">B — Baja</option><option value="Op">Op — Operación</option><option value="Cur">Cur — Curso</option><option value="OT">OT — Otros</option></select></label></div><div class="two"><label>Desde<input type="date" name="d" required></label><label>Hasta (opcional)<input type="date" name="h"></label></div><div class="acts"><button class="btn sec" type="submit">Añadir</button></div></form></div>
+  <div class="card"><h3 style="margin:0 0 4px">Cargar diciembre 2026</h3><p class="note" style="margin:0 0 10px">Mete en la app el cuadrante de diciembre de la hoja del tablón: tardes, libres, juicios, fines de semana y festivos, los grupos de refuerzo de las semanas del 21 (C) y del 28 (A) y la baja de Myriam hasta el 19 de enero. Sustituye lo que hubiera apuntado esos días para esas personas. Se puede repetir sin duplicar nada.</p><button class="btn" id="imp-dic">Cargar diciembre</button> <span class="note" id="imp-st"></span></div>
 </section>
 </main>
 
@@ -273,7 +276,7 @@ const ms=t=>t?.toMillis?t.toMillis():(typeof t==='number'?t:0);
 /* ---------- estado ---------- */
 let me=null,email='',yo=null,plantilla=null,iniciado=false,subs=[];
 const T={};
-let cfgF={extra:{},quitar:[]},cfgC={over:{}};
+let cfgF={extra:{},quitar:[]},cfgC={over:{}},cfgB={lista:[]};
 const notas={};let juicios=[],cambios=[],prefs=[],perfil={modo:'ambos'},nuevos=0;
 let tab='cuadrante';try{tab=localStorage.getItem('cq-tab')||'cuadrante'}catch(e){}
 let cur=new Date();cur=new Date(cur.getFullYear(),cur.getMonth(),1);
@@ -294,9 +297,12 @@ function festivo(s){if(cfgF.quitar?.includes(s))return null;return cfgF.extra?.[
 function laborable(s){const w=parse(s).getDay();return w>0&&w<6&&!festivo(s)}
 
 /* ---------- grupos ---------- */
-const REF=Date.UTC(2026,10,30);
+/* Rotación A-B-C semanal. Cada ancla fija el grupo de la semana que empieza ese lunes y la rotación sigue desde ahí. */
+const ANCLAS=[['2026-11-30','B'],['2027-01-04','B'],['2027-01-11','B']];
+const SEQ=['A','B','C'];
+const utc=s=>{const d=parse(s);return Date.UTC(d.getFullYear(),d.getMonth(),d.getDate())};
 const lunes=s=>{const d=parse(s);return iso(add(d,-((d.getDay()+6)%7)))};
-function grupo(s){const l=lunes(s);if(cfgC.over?.[l])return cfgC.over[l];const d=parse(l);const k=Math.round((Date.UTC(d.getFullYear(),d.getMonth(),d.getDate())-REF)/6048e5);return['B','C','A'][((k%3)+3)%3]}
+function grupo(s){const l=lunes(s);if(cfgC.over?.[l])return cfgC.over[l];let a=ANCLAS[0];for(const x of ANCLAS)if(x[0]<=l)a=x;const k=Math.round((utc(l)-utc(a[0]))/6048e5);return SEQ[(((SEQ.indexOf(a[1])+k)%3)+3)%3]}
 function etiquetaSemana(l){const d=parse(l),out=new Set();for(let i=0;i<7;i++){const s=iso(add(d,i)),md=s.slice(5),n=festivo(s)||'';
  if(md==='12-06'||md==='12-08')out.add('Puente Constitución');if(['12-24','12-25','12-31','01-01','01-06'].includes(md))out.add('Navidad');
  if(n.startsWith('Jueves Santo'))out.add('Semana Santa');if(n.startsWith('Miércoles de Feria'))out.add('Feria')}return[...out].join(' · ')}
@@ -305,7 +311,8 @@ function etiquetaSemana(l){const d=parse(l),out=new Set();for(let i=0;i<7;i++){c
 const horaDef=(id,t)=>t==='M'?(id==='julian'?'06:30':'08:00'):t==='T'?(T1430.has(id)?'14:30':'15:00'):'';
 function base(s,id,st){if(!laborable(s))return'-';if(PID[id].r!=='basica')return'M';const d=parse(s),w=d.getDay();
  if(w===5)return[1,2].some(k=>st[iso(add(d,k))+'|'+id]?.tipo==='G')?'T':'M';return(TARDES[w]||[]).includes(id)?'T':'M'}
-function ef(s,id,st=T){const o=st[s+'|'+id]||{},b=base(s,id,st),tipo=o.tipo||b;return{tipo,base:b,codigo:o.codigo||'',hora:(tipo==='M'||tipo==='T')?(o.hora||horaDef(id,tipo)):'',juicio:!!o.juicio,juicioTxt:o.juicioTxt||'',explicit:!!st[s+'|'+id]}}
+const enBaja=(s,id)=>(cfgB.lista||[]).find(x=>x.persona===id&&x.desde<=s&&(!x.hasta||s<=x.hasta));
+function ef(s,id,st=T){const o=st[s+'|'+id]||{},b=base(s,id,st),bj=!o.tipo&&laborable(s)?enBaja(s,id):null,tipo=o.tipo||(bj?'L':b);return{tipo,base:b,codigo:o.codigo||(bj?bj.codigo:''),baja:!!bj,hora:(tipo==='M'||tipo==='T')?(o.hora||horaDef(id,tipo)):'',juicio:!!o.juicio,juicioTxt:o.juicioTxt||'',explicit:!!st[s+'|'+id]}}
 const nombreTipo={M:'Mañana',T:'Tarde',L:'Libre',G:'Trabaja','-':'No trabaja'};
 function describe(e){let t=e.tipo==='L'?'Libre ('+e.codigo+')':nombreTipo[e.tipo]+(e.hora?' '+e.hora:'');if(e.juicio)t+=' · juicio';return t}
 function dia(s,st=T){const r={M:[],T:[],G:[],L:[],J:[],H:[],w:[],cob:null},lab=laborable(s);
@@ -318,7 +325,7 @@ function dia(s,st=T){const r={M:[],T:[],G:[],L:[],J:[],H:[],w:[],cob:null},lab=l
   if(!r.M.some(x=>B(x)&&!x.juicio&&x.hora==='08:00'))r.w.push('Ningún funcionario de básica entra a las 8:00');
   if(!tb.some(x=>x.hora==='14:30')){r.w.push('Nadie de básica entra a las 14:30');r.horas=true}
   if(!tb.some(x=>x.hora==='15:00')){r.w.push('Nadie de básica entra a las 15:00');r.horas=true}
-  if(tb.length<2){r.pocos=true;r.w.push(tb.length?'Solo hay 1 funcionario de tarde (mínimo 2)':'No hay nadie de tarde (mínimo 2)');const g=grupo(s);r.cob={g,disp:GR[g].filter(id=>{const e=ef(s,id,st);return e.tipo==='M'&&!e.juicio})}}}
+  if(tb.length<2){r.pocos=true;r.w.push(tb.length?'Solo hay 1 funcionario de tarde (mínimo 2)':'No hay nadie de tarde (mínimo 2)');const g=grupo(s);r.cob={g,disp:GR[g].filter(id=>{const e=ef(s,id,st);return e.tipo!=='L'&&e.tipo!=='T'})}}}
  return r}
 
 /* ---------- utilidades UI ---------- */
@@ -345,7 +352,7 @@ function renderCal(){const y=cur.getFullYear(),m=cur.getMonth();$('#mtit').textC
  for(let i=0;i<off;i++)h+='<div class="c x"></div>';
  const chip=(t,c='')=>`<span class="ch ${c}">${esc(t)}</span>`;
  for(let d=1;d<=n;d++){const s=iso(new Date(y,m,d)),lab=laborable(s),r=dia(s);
-  const who=(lab?r.T.map(x=>chip(PID[x.id].c)):r.G.map(x=>chip(PID[x.id].c,'g'))).join('');
+  const who=(lab?[...r.T.map(x=>chip(PID[x.id].c)),...(r.cob?r.cob.disp.map(id=>chip(PID[id].c+'*','s')):[])]:r.G.map(x=>chip(PID[x.id].c,'g'))).join('');
   const sub=[...r.L.map(x=>chip(PID[x.id].c+' · '+x.codigo,'l')),...r.J.map(x=>chip(PID[x.id].c+' · J','j')),...(lab?r.H.map(x=>chip(PID[x.id].c+' '+x.hora,'h')):[])].join('');
   const fl=(lab&&r.horas?triSvg:'')+(lab&&r.pocos?'<i class="rdot" aria-label="Menos de 2 de tarde"></i>':'');
   h+=`<button class="c${lab?'':' nl'}${s===hoy?' hoy':''}" data-dia="${s}" aria-label="${esc(larga(s))}"><div class="top"><span class="n">${pad(d)}</span><span class="fl">${fl}</span></div><div class="who">${who}</div>${sub?`<div class="sub">${sub}</div>`:''}${notas[s]?'<i class="ndot"></i>':''}</button>`}
@@ -356,8 +363,8 @@ function filas(lista,fn){return lista.length?lista.map(fn).join(''):'<div class=
 function renderInfo(){const s=selDia,r=dia(s),lab=laborable(s),f=festivo(s),g=grupo(s);
  const fila=x=>`<div class="row"><span class="t">${x.hora||'—'}</span><span><span class="nm">${esc(PID[x.id].n)}</span>${x.juicio?` <span class="tag red">Juicio${x.juicioTxt?' · '+esc(x.juicioTxt):''}</span>`:''}${x.explicit&&x.tipo!==x.base?' <span class="ds">· cambiado</span>':''}</span><span class="ds">${PID[x.id].r==='jefe'?esc(PID[x.id].cargo):''}</span></div>`;
  let h=`<div class="shh"><div><h3 id="dtit">${esc(larga(s))}</h3>${f?`<span class="tag red">${esc(f)}</span>`:''}<span class="tag">Refuerzo de tardes: grupo ${g}</span></div><button class="x-btn" data-close aria-label="Cerrar">×</button></div>`;
- if(lab&&r.w.length)h+=`<div class="alert"><b>Faltan mínimos</b><ul>${r.w.map(w=>`<li>${esc(w)}</li>`).join('')}</ul>${r.cob?`<p style="margin:6px 0 0">Cubre el <b>grupo ${r.cob.g}</b>. Disponibles: ${r.cob.disp.length?r.cob.disp.map(id=>esc(PID[id].n)).join(', '):'nadie del grupo'}.</p>`:''}</div>`;
- if(lab)h+=`<h4>MAÑANA</h4>${filas(r.M,fila)}<h4>TARDE</h4>${filas(r.T,fila)}`;
+ if(lab&&r.w.length)h+=`<div class="alert"><b>Faltan mínimos</b><ul>${r.w.map(w=>`<li>${esc(w)}</li>`).join('')}</ul>${r.cob?`<p style="margin:6px 0 0">Cubre el <b>grupo ${r.cob.g}</b>: los marcados con * son suplentes.</p>`:''}</div>`;
+ if(lab)h+=`<h4>MAÑANA</h4>${filas(r.M,fila)}<h4>TARDE</h4>${filas(r.T,fila)}${r.cob?`<h4>SUPLENTES DE TARDE · GRUPO ${r.cob.g}</h4>${r.cob.disp.length?r.cob.disp.map(id=>`<div class="row"><span class="t">*</span><span class="nm">${esc(PID[id].n)}</span><span class="ds">${T1430.has(id)?'14:30':'15:00'}</span></div>`).join(''):'<div class="empty">Nadie del grupo disponible</div>'}`:''}`;
  else h+=`<h4>TRABAJAN</h4>${filas(r.G,fila)}`;
  if(r.J.length)h+=`<h4>JUICIO</h4>${filas(r.J,x=>`<div class="row"><span class="t">${esc(x.juicioTxt.match(/\d{1,2}:\d{2}/)?.[0]||'—')}</span><span class="nm">${esc(PID[x.id].n)} <span class="ds">${esc(x.juicioTxt)}</span></span><span class="ds">${nombreTipo[x.tipo]}</span></div>`)}`;
  h+=`<h4>LIBRES</h4>${filas(r.L,x=>`<div class="row"><span class="t">${esc(x.codigo)}</span><span class="nm">${esc(PID[x.id].n)}</span><span class="ds">${esc(COD.find(c=>c[0]===x.codigo)?.[1]||'')}</span></div>`)}`;
@@ -480,7 +487,10 @@ function renderJefes(){$$('#modo input').forEach(i=>i.checked=i.value===perfil.m
  $('#fest').innerHTML=`<p class="note" style="margin:0 0 6px">Año ${y}</p>`+Object.keys(fl).sort().map(k=>{const q=cfgF.quitar?.includes(k);return`<div class="wk"><span style="${q?'text-decoration:line-through;color:var(--mute)':''}">${esc(corta(k))} · ${esc(fl[k])}${cfgF.extra?.[k]?' <small>añadido</small>':''}</span><button class="btn sec sm" data-fq="${k}">${q?'Restaurar':'Quitar'}</button></div>`}).join('')}
 
 /* ---------- plantilla ---------- */
-function renderPlantilla(){const em=plantilla?.emails||{},porP={};for(const[e,p]of Object.entries(em))(porP[p]=porP[p]||[]).push(e);
+function renderBajas(){const l=[...(cfgB.lista||[])].sort((a,b)=>b.desde.localeCompare(a.desde)),hoy=iso(new Date());
+ $('#bajas').innerHTML=l.length?l.map((x,i)=>`<div class="wk"><span><b>${esc(PID[x.persona]?.n)}</b> · ${esc(x.codigo)}<small>${x.hasta&&x.hasta<hoy?'Terminada · ':''}desde ${esc(corta(x.desde))} ${x.desde.slice(0,4)} ${x.hasta?'hasta '+esc(corta(x.hasta))+' '+x.hasta.slice(0,4):'· sin fecha de fin'}</small></span><button class="btn dan sm" data-bjx="${esc(x.persona+'|'+x.desde)}">Quitar</button></div>`).join(''):'<div class="empty">Ninguna.</div>';
+ const sel=$('#bjp');if(!sel.options.length)sel.innerHTML=P.map(p=>`<option value="${p.id}">${esc(p.n)}</option>`).join('')}
+function renderPlantilla(){renderBajas();const em=plantilla?.emails||{},porP={};for(const[e,p]of Object.entries(em))(porP[p]=porP[p]||[]).push(e);
  $('#plan').innerHTML=P.map(p=>{const e=(porP[p.id]||[])[0]||'';return`<div class="form" style="padding:10px 0;border-bottom:1px solid var(--line)"><label>${esc(p.n)} <span class="note">${esc(p.cargo)}</span><input type="email" data-pe="${p.id}" value="${esc(e)}" placeholder="correo@ejemplo.com" autocomplete="off"></label>
  ${p.r!=='jefe'?`<label class="chk"><input type="checkbox" data-adm="${p.id}"${e&&plantilla?.admins?.includes(e)?' checked':''}${e?'':' disabled'}>Administrador (puede editar esta lista, festivos y grupos)</label>`:''}</div>`}).join('')+'<div class="acts" style="margin-top:12px"><button class="btn" id="plan-save">Guardar plantilla</button></div>'}
 
@@ -518,6 +528,8 @@ const IMP_DIC=(()=>{const o=[],t=(d,p,x)=>o.push({fecha:'2026-12-'+String(d).pad
 async function importarDic(btn){btn.disabled=true;const st=$('#imp-st');let n=0;
  try{for(const x of IMP_DIC){await setDoc(doc(db,'turnos',x.fecha+'_'+x.persona),{...x,por:yo,ts:Date.now()});n++;if(n%10===0)st.textContent=`${n} de ${IMP_DIC.length}…`}
   await setDoc(doc(db,'config','cadencia'),{...cfgC,over:{...(cfgC.over||{}),'2026-12-21':'C','2026-12-28':'A'}});
+  const bl=(cfgB.lista||[]).filter(x=>!(x.persona==='myriam'&&x.codigo==='B'&&x.desde==='2026-11-01'));
+  await setDoc(doc(db,'config','bajas'),{lista:[...bl,{persona:'myriam',codigo:'B',desde:'2026-11-01',hasta:'2027-01-19'}]});
   st.textContent=`Hecho: ${n} anotaciones cargadas.`;toast('Diciembre cargado')}
  catch(e){st.textContent=`Se cargaron ${n} de ${IMP_DIC.length}.`;fail(e)}btn.disabled=false}
 
@@ -544,6 +556,7 @@ async function arrancar(){if(iniciado)return;iniciado=true;$('#auth').hidden=tru
  render();subMes();
  subs.push(onSnapshot(doc(db,'config','festivos'),d=>{cfgF={extra:{},quitar:[],...(d.data()||{})};render()},()=>{}));
  subs.push(onSnapshot(doc(db,'config','cadencia'),d=>{cfgC={over:{},...(d.data()||{})};render()},()=>{}));
+ subs.push(onSnapshot(doc(db,'config','bajas'),d=>{cfgB={lista:[],...(d.data()||{})};render()},()=>{}));
  const pc=collection(db,'usuarios',me.uid,'privado');
  subs.push(onSnapshot(query(pc,where('tipo','==','nota')),sn=>{for(const k in notas)delete notas[k];sn.docs.forEach(d=>{const x=d.data();notas[x.fecha]=x.texto});if(tab==='cuadrante')renderCal()},()=>{}));
  subs.push(onSnapshot(query(pc,where('tipo','==','juicio')),sn=>{juicios=sn.docs.map(d=>({id:d.id,...d.data()}));if(tab==='juicios')renderJuicios()},()=>{}));
@@ -616,6 +629,7 @@ document.addEventListener('click',async ev=>{const t=ev.target.closest('button')
   try{await setDoc(doc(db,'config','festivos'),cfgF)}catch(e){fail(e)}return}
  if(t.id==='notif'){activarAvisos();return}
  if(t.id==='imp-dic'){importarDic(t);return}
+ if(d.bjx){const[p,de]=d.bjx.split('|');if(!t.dataset.ok){t.dataset.ok=1;t.textContent='¿Seguro?';return}try{await setDoc(doc(db,'config','bajas'),{lista:(cfgB.lista||[]).filter(x=>!(x.persona===p&&x.desde===de))});toast('Quitada')}catch(e){fail(e)}return}
  if(t.id==='plan-save'){const emails={},admins=[];let malo='';
   for(const i of $$('[data-pe]')){const v=i.value.trim().toLowerCase();if(!v)continue;if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(v)){malo=v;break}if(emails[v]){malo=v+' (repetido)';break}emails[v]=i.dataset.pe;if($(`[data-adm="${i.dataset.pe}"]`)?.checked)admins.push(v)}
   if(malo){toast('Correo no válido: '+malo);return}
@@ -644,6 +658,9 @@ $('#jf').addEventListener('submit',async ev=>{ev.preventDefault();
   if(f.marcar.checked&&j.fecha){let o=T[j.fecha+'|'+yo];if(!o){const x=await getDoc(doc(db,'turnos',j.fecha+'_'+yo));if(x.exists())o=x.data()}
    const{fecha,persona,por,ts,...n}=o||{};n.juicio=true;n.juicioTxt=[j.hora,j.jur,j.sala].filter(Boolean).join(' ');await guardarTurno(j.fecha,yo,n)}
   toast('Juicio guardado');resetJ()}catch(e){fail(e)}btn.disabled=false});
+$('#bjf').addEventListener('submit',async ev=>{ev.preventDefault();const f=ev.target;if(!f.d.value)return;if(f.h.value&&f.h.value<f.d.value){toast('La fecha de fin es anterior a la de inicio.');return}
+ const x={persona:f.p.value,codigo:f.c.value,desde:f.d.value,hasta:f.h.value||''};
+ try{await setDoc(doc(db,'config','bajas'),{lista:[...(cfgB.lista||[]).filter(y=>!(y.persona===x.persona&&y.desde===x.desde)),x]});f.reset();toast('Añadida')}catch(e){fail(e)}});
 $('#lgf').addEventListener('submit',async ev=>{ev.preventDefault();const f=ev.target;if(!f.f.value)return;const btn=f.querySelector('[type=submit]');btn.disabled=true;
  try{await addDoc(collection(db,'lg'),{persona:yo,fecha:f.f.value,n:+f.n.value,motivo:f.m.value.trim(),ts:serverTimestamp()});f.reset();toast('Añadido');renderLG()}catch(e){fail(e)}btn.disabled=false});
 $('#pf').addEventListener('submit',async ev=>{ev.preventDefault();const f=ev.target,txt=f.txt.value.trim();if(!txt)return;
