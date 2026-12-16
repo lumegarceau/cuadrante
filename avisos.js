@@ -9,6 +9,9 @@ const NOMBRES = { cobos: 'Cobos', antonio: 'Antonio', gonzalo: 'Gonzalo', myriam
 const MES = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic'];
 const fecha = s => { const [, m, d] = s.split('-').map(Number); return `${d} ${MES[m - 1]}`; };
 const [owner, repo] = (process.env.GITHUB_REPOSITORY || '/').split('/');
+// Fechas en hora de Madrid: solo se avisa a los jefes de cambios en los próximos 7 días.
+const fechaMadrid = d => new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Madrid', year: 'numeric', month: '2-digit', day: '2-digit' }).format(d);
+const HOY = fechaMadrid(new Date()), LIMITE = fechaMadrid(new Date(Date.now() + 7 * 864e5));
 const URL_APP = process.env.APP_URL || `https://${owner.toLowerCase()}.github.io/${repo}/`;
 
 // Avisos entre compañeros: se mandan a las personas de 'para' que tengan los avisos activados.
@@ -50,7 +53,7 @@ async function avisosCompaneros(est) {
   for (const u of jefes.docs) {
     const p = u.data();
     if (p.modo === 'informe' || !p.tokens || !p.tokens.length) continue;
-    const suyos = cambios.filter(c => c.autor !== p.persona);
+    const suyos = cambios.filter(c => c.autor !== p.persona && c.fecha >= HOY && c.fecha <= LIMITE);
     if (!suyos.length) continue;
     const mensajes = suyos.length > 3
       ? [{ title: `${suyos.length} cambios en el cuadrante`, body: suyos.slice(0, 4).map(c => `${NOMBRES[c.persona]} ${fecha(c.fecha)}`).join(' · ') + '…' }]

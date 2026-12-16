@@ -356,7 +356,7 @@ b.win{color:var(--acc)}
   <div id="jefes-gen">
   <div class="card" id="card-avisos"><h3 style="margin:0 0 8px">Cómo quieres recibir los cambios</h3>
   <div class="seg" id="modo"><label><input type="radio" name="modo" value="inmediata">Aviso al móvil</label><label><input type="radio" name="modo" value="informe">Informe al entrar</label><label><input type="radio" name="modo" value="ambos">Los dos</label></div>
-  <p class="note">Aviso al móvil: te llega una notificación aunque tengas la app cerrada (tarda hasta unos 10 minutos). Informe: al abrir la app ves todo lo cambiado desde tu última visita.</p>
+  <p class="note">Solo avisa de cambios en días de los próximos 7 días; el resto queda en el registro de cambios. Aviso al móvil: te llega una notificación aunque tengas la app cerrada (tarda hasta unos 10 minutos). Informe: al abrir la app ves lo cambiado desde tu última visita.</p>
   <button class="btn sec" id="notif">Activar avisos en este móvil</button><p class="note" id="notifst"></p></div>
   <div class="card"><h3 style="margin:0 0 8px">Registro de cambios</h3>
   <label class="fld" style="max-width:16em">Funcionario<select id="lf"></select></label><div class="list log" id="log"></div></div>
@@ -639,7 +639,9 @@ async function calcStats(){const tok=++statTok,ys=anios();if(!ys.includes(statY)
  $('#snote').textContent=fuentes.length?'Datos: '+fuentes.join(' + ')+'.':'Todavía no hay días trabajados este año.'}
 
 /* ---------- LG ---------- */
-function valorLG(s,id){const w=parse(s).getDay(),ej=JEFES.includes(id);if(w===6)return ej?2:1;if(w===0)return ej?3:1;if(festivo(s))return ej?3:2;return 0}
+/* Básica: sábado 1, domingo 1, festivo 2. Inspector y subinspectores: sábado 2; domingo o festivo 3, o 2 si el día siguiente también es festivo. */
+function valorLG(s,id){const w=parse(s).getDay(),ej=JEFES.includes(id),sigFest=!!festivo(iso(add(parse(s),1)));
+ if(w===6)return ej?2:1;if(w===0)return ej?(sigFest?2:3):1;if(festivo(s))return ej?(sigFest?2:3):2;return 0}
 function motivoLG(s){const w=parse(s).getDay();return w===6?'Sábado trabajado':w===0?'Domingo trabajado':'Festivo trabajado: '+(festivo(s)||'')}
 async function datosLG(id){const hoy=iso(new Date());
  const[g,u,m]=await Promise.all([getDocs(query(collection(db,'turnos'),where('persona','==',id),where('tipo','==','G'))),getDocs(query(collection(db,'turnos'),where('persona','==',id),where('codigo','==','LG'))),getDocs(query(collection(db,'lg'),where('persona','==',id)))]);
@@ -901,16 +903,27 @@ async function importarDic(btn){btn.disabled=true;const st=$('#imp-st');let n=0;
  catch(e){st.textContent=`Se cargaron ${n} de ${IMP_DIC.length}.`;fail(e)}btn.disabled=false}
 
 /* ---------- informe y avisos ---------- */
-function informe(prev){const l=cambios.filter(c=>ms(c.ts)>prev&&c.autor!==yo);
+const en7=f=>{const h=iso(new Date());return f>=h&&f<=iso(add(new Date(),7))};
+function informe(prev){const l=cambios.filter(c=>ms(c.ts)>prev&&c.autor!==yo&&en7(c.fecha));
  if(l.length&&perfil.modo!=='inmediata'){$('#m2').innerHTML=`<div class="shh"><h3>Cambios desde tu última visita</h3><button class="x-btn" data-close2 aria-label="Cerrar">×</button></div><p class="note">${l.length} cambio${l.length>1?'s':''}</p><div class="list log">${l.map(linea).join('')}</div>`;$('#ov2').classList.add('on')}}
 async function activarAvisos(){const st={set textContent(v){const e=$('#notifst');if(e&&tab==='jefes'&&esJefe())e.textContent=v;else toast(v)}};
  try{if(!(await isSupported())||!('serviceWorker' in navigator)){st.textContent='Este navegador no admite avisos. En iPhone, primero añade la app a la pantalla de inicio desde Safari (Compartir → Añadir a pantalla de inicio) y ábrela desde ahí.';return}
   const perm=await Notification.requestPermission();if(perm!=='granted'){st.textContent='Has bloqueado los avisos. Actívalos en los ajustes del navegador para esta web.';return}
   st.textContent='Activando…';const reg=await navigator.serviceWorker.register('./firebase-messaging-sw.js',{scope:'./'});await navigator.serviceWorker.ready;
-  const tok=await getToken(getMessaging(fb),{vapidKey:VAPID,serviceWorkerRegistration:reg});
+  const msg=getMessaging(fb);let tok=null;
+  try{tok=await getToken(msg,{vapidKey:VAPID,serviceWorkerRegistration:reg})}
+  catch(e1){try{const sub=await reg.pushManager.getSubscription();if(sub)await sub.unsubscribe()}catch(e){}await new Promise(r=>setTimeout(r,800));tok=await getToken(msg,{vapidKey:VAPID,serviceWorkerRegistration:reg})}
   if(!tok){st.textContent='No se pudo activar. Inténtalo otra vez.';return}
   await updateDoc(doc(db,'usuarios',me.uid),{tokens:arrayUnion(tok)});perfil.tokens=[...new Set([...(perfil.tokens||[]),tok])];toast('Avisos activados en este móvil');if(tab==='jefes')renderJefes()}
- catch(e){console.error(e);st.textContent='No se pudo activar los avisos: '+(e.message||e)}}
+ catch(e){console.error(e);const m=String(e?.message||e);
+  if(/push service/i.test(m)){$('#m2').innerHTML=`<div class="shh"><h3>No se pudieron activar los avisos</h3><button class="x-btn" data-close2 aria-label="Cerrar">×</button></div>
+   <p>El móvil no deja que el navegador conecte con el servicio de notificaciones de Google. Suele arreglarse así:</p><ol class="pasos">
+   <li>Usa <b>Google Chrome</b> (no Brave, Mi Navegador, Samsung Internet ni el navegador de otra app) e instala la app desde ahí.</li>
+   <li>Si tienes un <b>bloqueador de anuncios, VPN o «DNS privado»</b> activo, desactívalo un momento.</li>
+   <li>Actualiza <b>Chrome</b> y <b>Servicios de Google Play</b> desde Play Store.</li>
+   <li>En Ajustes del móvil → Aplicaciones → Chrome, comprueba que las <b>notificaciones</b> están permitidas y que el <b>ahorro de batería</b> no la restringe.</li>
+   <li>Vuelve a pulsar <b>☰ → Activar avisos en este móvil</b>.</li></ol>`;$('#ov2').classList.add('on')}
+  else st.textContent='No se pudo activar los avisos: '+m}}
 
 /* ---------- datos ---------- */
 function subMes(){unsubMes?.();const y=cur.getFullYear(),m=cur.getMonth(),a=iso(new Date(y,m,-7)),b=iso(new Date(y,m+1,8));
@@ -939,7 +952,7 @@ async function arrancar(){if(iniciado)return;iniciado=true;$('#auth').hidden=tru
  if(esJefe()||esAdmin()){let first=true;const t0=Date.now();
   subs.push(onSnapshot(query(collection(db,'cambios'),orderBy('ts','desc'),limit(400)),sn=>{cambios=sn.docs.map(d=>({id:d.id,...d.data({serverTimestamps:'estimate'})}));
    if(first){first=false;if(esJefe())informe(prev)}
-   else for(const ch of sn.docChanges()){const c=ch.doc.data({serverTimestamps:'estimate'});if(ch.type==='added'&&ms(c.ts)>t0&&c.autor!==yo){if(tab!=='jefes')nuevos++;if(perfil.modo!=='informe')toast(`${PID[c.persona]?.n} · ${corta(c.fecha)}: ${c.antes} → ${c.despues}`)}}
+   else for(const ch of sn.docChanges()){const c=ch.doc.data({serverTimestamps:'estimate'});if(ch.type==='added'&&ms(c.ts)>t0&&c.autor!==yo&&en7(c.fecha)){if(tab!=='jefes')nuevos++;if(perfil.modo!=='informe')toast(`${PID[c.persona]?.n} · ${corta(c.fecha)}: ${c.antes} → ${c.despues}`)}}
    if(tab==='jefes')renderJefes();else tabsHTML()},()=>{}))}}
 
 /* ---------- acceso ---------- */
