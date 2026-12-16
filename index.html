@@ -215,6 +215,9 @@ main{padding-top:10px}
 #splash.out{opacity:0;pointer-events:none}
 @keyframes sp-in{from{opacity:0;transform:scale(.88)}to{opacity:1;transform:none}}
 @keyframes sp-bar{0%{transform:translateX(-100%)}100%{transform:translateX(250%)}}
+.aviso72{text-align:center;display:grid;justify-items:center;gap:6px;padding:8px 4px}
+.aviso72 svg{width:56px;height:56px}.aviso72 h3{margin:4px 0 0;font-size:21px;font-weight:800}.aviso72 p{margin:4px 0 12px;font-size:16px;line-height:1.45}
+.aviso72 .btn{min-width:160px;min-height:50px;font-size:17px}
 /* subpestañas y periodos */
 details.todos{margin-top:10px}details.todos summary{cursor:pointer;font-weight:700;color:var(--acc);min-height:40px;display:flex;align-items:center}
 .pref-t{margin:12px 0 0;font-size:15px}
@@ -527,6 +530,14 @@ function renderEditor(){const s=selDia,lab=laborable(s),id=editP,o=T[s+'|'+id]||
 function abrirDia(s){selDia=s;editP=yo;renderInfo();renderEditor();if(!$('#w-lg').classList.contains('hid'))cargarOpcionesLG();$('#ov').classList.add('on');$('#ov .sh').scrollTop=0}
 function cerrar(){$('#ov').classList.remove('on');selDia=null}
 
+/* Aviso para cambios en las próximas 72 horas */
+function dentro72(s){const ahora=Date.now(),ini=parse(s).getTime(),fin=ini+864e5;return fin>ahora&&ini<ahora+72*36e5}
+function aviso72(s,id,nuevo){const o=T[s+'|'+id];const igual=JSON.stringify(nuevo||null)===JSON.stringify(o?(({fecha,persona,por,ts,...r})=>r)(o):null);
+ if(igual||!dentro72(s))return Promise.resolve(true);
+ return new Promise(ok=>{$('#m2').innerHTML=`<div class="aviso72"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.5 22.5 21h-21z" fill="#f5b400"/><path d="M12 9v5.5M12 17.6v.6" stroke="#3a2a00" stroke-width="2.2" stroke-linecap="round"/></svg>
+  <h3>Cambio en las próximas 72 horas</h3><p>Este cambio${id!==yo?` de <b>${esc(PID[id].n)}</b>`:''} para el <b>${esc(larga(s))}</b> debe ser <b>comunicado a la superioridad</b> y <b>modificado en la Combring</b>.</p>
+  <button class="btn" id="a72ok">OK</button><button class="linkb" id="a72no">Cancelar el cambio</button></div>`;$('#ov2').classList.add('on');
+  const fin=v=>{$('#ov2').classList.remove('on');ok(v)};$('#a72ok').onclick=()=>fin(true);$('#a72no').onclick=()=>fin(false)})}
 async function guardarTurno(s,id,nuevo){const k=s+'|'+id,antes=describe(ef(s,id)),prev=T[k];
  if(nuevo)T[k]={fecha:s,persona:id,...nuevo,por:yo,ts:Date.now()};else delete T[k];
  const despues=describe(ef(s,id));render();
@@ -893,8 +904,9 @@ document.addEventListener('click',async ev=>{const t=ev.target.closest('button')
   const lgo=$('#ed-lg')?.value||'';if(tipo==='L'&&cod==='LG'&&!lgo){toast('Elige qué día de LG gastas.');return}
   const n={};if(tipo&&tipo!==b)n.tipo=tipo;if(tipo==='L'){n.codigo=cod;if(cod==='LG')n.lgOrigen=lgo}const te=tipo||b;
   if(hora&&(te==='M'||te==='T')&&hora!==horaDef(id,te))n.hora=hora;if(j){n.juicio=true;if(jt)n.juicioTxt=jt}
+  if(!(await aviso72(s,id,n)))return;
   t.disabled=true;if(await guardarTurno(s,id,Object.keys(n).length?n:null)){toast('Guardado');renderEditor();if(!$('#w-lg').classList.contains('hid'))cargarOpcionesLG()}t.disabled=false;return}
- if(t.id==='ed-reset'){if(await guardarTurno(selDia,editP,null))renderEditor();return}
+ if(t.id==='ed-reset'){if(!(await aviso72(selDia,editP,null)))return;if(await guardarTurno(selDia,editP,null))renderEditor();return}
  if(t.id==='nota-save'){const s=selDia,x=$('#nota').value.trim();try{if(x)await setDoc(priv('nota_'+s),{tipo:'nota',fecha:s,texto:x});else await deleteDoc(priv('nota_'+s));toast('Nota guardada')}catch(e){fail(e)}return}
  if(d.ej){const j=juicios.find(x=>x.id===d.ej),f=$('#jf');if(!j)return;editJ=j.id;fotoNueva=null;
   f.lugar.value=j.lugar||'Sevilla';f.mod.value=j.mod||'Presencial';f.sol.checked=!!j.sol;f.con.checked=!!j.con;f.jur.value=j.jur||'Penal';f.sala.value=j.sala||'';f.fecha.value=j.fecha||'';f.hora.value=j.hora||'';f.citado.value=j.citado||'';f.proc.value=j.proc||'';f.inf.value=j.inf||'';
