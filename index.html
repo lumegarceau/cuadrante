@@ -234,6 +234,8 @@ table.rmt td.rtot{background:var(--today);color:var(--acc)}
 .rmdef{margin-top:12px;font-size:14px}.rmdef p{margin:4px 0}
 @media print{header,nav.tabs,.noprint,#pendPer,#misAvisos,#st,.toast,.legend,#ov,#ov2{display:none!important}
  body,.shell{background:#fff!important}main{padding:0}.card{box-shadow:none;border:1px solid #999}details.todos{display:block}details.todos>*{display:block}}
+.jit .jfal{display:inline-block;margin-top:6px;font-size:11.5px;font-weight:700;padding:2px 8px;border-radius:10px;background:var(--today);color:var(--acc)}
+.jit.pas{opacity:.7}details.card summary{margin:0}
 /* subpestañas y periodos */
 details.todos{margin-top:10px}details.todos summary{cursor:pointer;font-weight:700;color:var(--acc);min-height:40px;display:flex;align-items:center}
 .pref-t{margin:12px 0 0;font-size:15px}
@@ -308,7 +310,9 @@ b.win{color:var(--acc)}
 </section>
 
 <section id="t-juicios" hidden>
-  <div class="card"><h3 id="jtit" style="margin:0 0 10px">Nuevo juicio</h3>
+  <div class="subtabs" id="sub-jui"></div>
+  <div id="jlistwrap"><div id="jlist"></div></div>
+  <div class="card hid" id="jformwrap"><h3 id="jtit" style="margin:0 0 10px">Nuevo juicio</h3>
   <form id="jf" class="form" autocomplete="off">
     <div class="fld">Lugar<div class="seg"><label><input type="radio" name="lugar" value="Sevilla" checked>Sevilla</label><label><input type="radio" name="lugar" value="Fuera">Fuera</label></div></div>
     <div class="fld" id="w-mod">Modalidad<div class="seg"><label><input type="radio" name="mod" value="Presencial" checked>Presencial</label><label><input type="radio" name="mod" value="WebEx">WebEx</label></div></div>
@@ -325,7 +329,6 @@ b.win{color:var(--acc)}
     <div class="acts"><button class="btn" type="submit">Guardar juicio</button><button class="btn sec hid" type="button" id="jcancel">Cancelar edición</button></div>
     <p class="note" style="margin:0">Solo tú ves esta lista. Los campos que no conozcas pueden quedar en blanco.</p>
   </form></div>
-  <h4>MIS JUICIOS</h4><div class="list" id="jlist"></div>
 </section>
 
 <section id="t-estad" hidden>
@@ -374,6 +377,7 @@ b.win{color:var(--acc)}
   <div class="card"><h3 style="margin:0 0 4px">Correos de la plantilla</h3><p class="note" style="margin:0 0 10px">Solo pueden entrar los correos de esta lista. Cada uno se crea la cuenta con su correo y su contraseña. Los jefes y quien marques como administrador pueden editar esta lista.</p><div id="plan"></div></div>
   <div class="card"><h3 style="margin:0 0 4px">Bajas y ausencias largas</h3><p class="note" style="margin:0 0 10px">La persona sale libre con ese motivo todos los días laborables del periodo, sin tener que marcarlo día a día. Lo que se apunte a mano en un día concreto manda sobre esto.</p><div id="bajas"></div>
   <form id="bjf" class="form" style="margin-top:12px"><div class="two"><label>Funcionario<select name="p" id="bjp"></select></label><label>Motivo<select name="c"><option value="B">B — Baja</option><option value="Op">Op — Operación</option><option value="Cur">Cur — Curso</option><option value="OT">OT — Otros</option></select></label></div><div class="two"><label>Desde<input type="date" name="d" required></label><label>Hasta (opcional)<input type="date" name="h"></label></div><div class="acts"><button class="btn sec" type="submit">Añadir</button></div></form></div>
+  <div class="card"><h3 style="margin:0 0 4px">Cargar guardias de enero 2027</h3><p class="note" style="margin:0 0 10px">Sábado 2 y domingo 3: Luis y Ale · miércoles 6 (Reyes): Maqueda · 9 y 10: Fran y Escobar · 16 y 17: Carballo, Julián, Laura y José Carlos · 23 y 24: Maqueda · 30 y 31: nadie. Se puede repetir sin duplicar nada.</p><button class="btn" id="imp-ene">Cargar guardias</button> <span class="note" id="imp-g-st"></span></div>
   <div class="card"><h3 style="margin:0 0 4px">Cargar diciembre 2026</h3><p class="note" style="margin:0 0 10px">Mete en la app el cuadrante de diciembre de la hoja del tablón: tardes, libres, juicios, fines de semana y festivos, los grupos de refuerzo de las semanas del 21 (C) y del 28 (A) y la baja de Myriam hasta el 19 de enero. Sustituye lo que hubiera apuntado esos días para esas personas. Se puede repetir sin duplicar nada.</p><button class="btn" id="imp-dic">Cargar diciembre</button> <span class="note" id="imp-st"></span></div>
 </section>
 </main>
@@ -443,7 +447,7 @@ let cfgF={extra:{},quitar:[]},cfgC={over:{}},cfgB={lista:[]};
 const notas={};let juicios=[],cambios=[],prefs=[],perfil={modo:'ambos'},nuevos=0;
 let tab='cuadrante';try{tab=localStorage.getItem('cq-tab')||'cuadrante'}catch(e){}
 let cur=new Date();cur=new Date(cur.getFullYear(),cur.getMonth(),1);
-let misAvisos=[],unsubMes=null,selDia=null,editP=null,editJ=null,fotoNueva=null,statsShown=false;
+let misAvisos=[],subJui='lista',unsubMes=null,selDia=null,editP=null,editJ=null,fotoNueva=null,statsShown=false;
 const JEFES=['cobos','antonio','gonzalo'];
 const esJefe=()=>JEFES.includes(yo), esBas=()=>yo&&PID[yo].r==='basica';
 const esAdmin=()=>esJefe()||!!plantilla?.admins?.includes(email);
@@ -583,12 +587,17 @@ function jform(){const f=$('#jf'),fu=f.lugar.value==='Fuera',web=fu&&f.mod.value
  $('#w-mod').classList.toggle('hid',!fu);$('#w-web').classList.toggle('hid',!web);
  $('#l-sala').textContent=f.jur.value==='Penal'?'Juzgado de lo Penal (nº)':'Sección de la Audiencia'}
 function renderJuicios(){const sel=$('#jcit'),v=sel.value;sel.innerHTML='<option value="">Nadie más</option>'+P.filter(p=>p.id!==yo).map(p=>`<option value="${p.id}">${esc(p.n)}</option>`).join('');sel.value=v;jform();
- const hoy=iso(new Date()),l=[...juicios].sort((a,b)=>(a.fecha||'9').localeCompare(b.fecha||'9')||(a.hora||'').localeCompare(b.hora||''));
- $('#jlist').innerHTML=l.length?l.map(j=>{const lug=j.lugar==='Fuera'?'Fuera · '+j.mod+(j.mod==='WebEx'?` (${j.sol?'solicitada':'sin solicitar'}${j.con?', concedida':''})`:''):'Sevilla';
-  return`<div class="it" style="${j.fecha&&j.fecha<hoy?'opacity:.6':''}"><div class="t">${j.fecha?esc(corta(j.fecha)):'Sin fecha'}<small>${esc(j.hora||'')}</small></div><div>
+ const hoy=iso(new Date()),fut=juicios.filter(j=>!j.fecha||j.fecha>=hoy).sort((a,b)=>(a.fecha||'9').localeCompare(b.fecha||'9')||(a.hora||'').localeCompare(b.hora||'')),pas=juicios.filter(j=>j.fecha&&j.fecha<hoy).sort((a,b)=>b.fecha.localeCompare(a.fecha));
+ $('#sub-jui').innerHTML=[['lista',`Mis juicios${fut.length?` (${fut.length})`:''}`],['nuevo',editJ?'Editar juicio':'Nuevo juicio']].map(([k,n])=>`<button data-subj="${k}" class="${k===subJui?'on':''}">${n}</button>`).join('');
+ $('#jlistwrap').classList.toggle('hid',subJui!=='lista');$('#jformwrap').classList.toggle('hid',subJui!=='nuevo');
+ const falta=f=>{const n=Math.round((utc(f)-utc(hoy))/864e5);return n===0?'Hoy':n===1?'Mañana':`En ${n} días`};
+ const item=(j,pasado)=>{const lug=j.lugar==='Fuera'?'Fuera · '+j.mod+(j.mod==='WebEx'?` (${j.sol?'solicitada':'sin solicitar'}${j.con?', concedida':''})`:''):'Sevilla';
+  return`<div class="it jit${pasado?' pas':''}"><div class="t">${j.fecha?esc(DIA[parse(j.fecha).getDay()].slice(0,3)+' '+corta(j.fecha)):'Sin fecha'}<small>${esc(j.hora||'')}</small>${!pasado&&j.fecha?`<span class="jfal">${falta(j.fecha)}</span>`:''}</div><div>
   <p><b>${esc(j.jur)}${j.sala?' · '+esc(j.sala):''}</b> — ${esc(lug)}</p>
   ${j.proc?`<p>Procedimiento: ${esc(j.proc)}</p>`:''}${j.inf?`<p>Informe nº ${esc(j.inf)}</p>`:''}${j.citado?`<p>También citado: ${esc(PID[j.citado]?.n)}</p>`:''}
-  <div id="fx-${j.id}"></div><div class="acts" style="margin-top:6px">${j.foto?`<button class="btn sec sm" data-vfoto="${j.id}">Ver foto</button>`:''}<button class="btn sec sm" data-ej="${j.id}">Editar</button><button class="btn dan sm" data-bj="${j.id}">Borrar</button></div></div></div>`}).join(''):'<div class="empty">Aún no has subido juicios.</div>'}
+  <div id="fx-${j.id}"></div><div class="acts" style="margin-top:6px">${j.foto?`<button class="btn sec sm" data-vfoto="${j.id}">Ver foto</button>`:''}<button class="btn sec sm" data-ej="${j.id}">Editar</button><button class="btn dan sm" data-bj="${j.id}">Borrar</button></div></div></div>`};
+ $('#jlist').innerHTML=(fut.length?`<div class="card list">${fut.map(j=>item(j,false)).join('')}</div>`:`<div class="card"><p class="empty" style="margin:0">No tienes juicios pendientes.</p><button class="btn" data-subj="nuevo" style="margin-top:10px">Apuntar un juicio</button></div>`)
+  +(pas.length?`<details class="todos card"><summary>Juicios pasados (${pas.length})</summary><div class="list">${pas.map(j=>item(j,true)).join('')}</div></details>`:'')}
 function resetJ(){editJ=null;fotoNueva=null;$('#jf').reset();$('#jprev').classList.add('hid');$('#jtit').textContent='Nuevo juicio';$('#jcancel').classList.add('hid');jform()}
 function comprimir(file){return new Promise((ok,ko)=>{const img=new Image(),u=URL.createObjectURL(file);img.onload=()=>{const k=Math.min(1,1200/Math.max(img.naturalWidth,img.naturalHeight)),c=document.createElement('canvas');c.width=Math.round(img.naturalWidth*k);c.height=Math.round(img.naturalHeight*k);c.getContext('2d').drawImage(img,0,0,c.width,c.height);let q=.75,d=c.toDataURL('image/jpeg',q);while(d.length>700000&&q>.3){q-=.1;d=c.toDataURL('image/jpeg',q)}URL.revokeObjectURL(u);ok(d)};img.onerror=ko;img.src=u})}
 const priv=id=>doc(db,'usuarios',me.uid,'privado',id);
@@ -791,6 +800,7 @@ async function enviarPeriodo(es,form){const d=form.d.value,h=form.h.value,k=+for
  try{await setDoc(doc(db,'periodos',id),x);toast(editPer[es]?'Periodo actualizado':'Periodo creado');editPer[es]=null;form.reset();$('#nft-'+es).textContent='Nuevo periodo';$('#nfb-'+es).textContent='Crear periodo';form.querySelector('[data-nfc]').classList.add('hid');form.querySelectorAll('input[name=p]').forEach(i=>i.checked=true)}catch(e){fail(e)}btn.disabled=false}
 async function clicPlan(t,d){
  if(d.ir){const[es,cat]=d.ir.split('|');if(es==='basica')subB=cat;else subJ=cat;tab=es;statsShown=false;render();scrollTo({top:0,behavior:'smooth'});return true}
+ if(d.subj){subJui=d.subj;renderJuicios();return true}
  if(d.sube){subE=d.sube;renderEstad();return true}
  if(t.id==='rm-csv'){descargarResumen();return true}
  if(t.id==='rm-print'){window.print();return true}
@@ -876,6 +886,12 @@ const IMP_DIC=(()=>{const o=[],t=(d,p,x)=>o.push({fecha:'2026-12-'+String(d).pad
  t(28,'escobar',Tt);t(29,'carballo',Tt);t(30,'carballo',Tt);t(30,'fran',M);
  t(31,'carballo',G);t(31,'laura',G);
  return o})();
+const IMP_ENE=(()=>{const o=[],g=(d,ps)=>ps.forEach(p=>o.push({fecha:'2027-01-'+String(d).padStart(2,'0'),persona:p,tipo:'G'}));
+ g(2,['luis','ale']);g(3,['luis','ale']);g(6,['maqueda']);g(9,['fran','escobar']);g(10,['fran','escobar']);
+ g(16,['carballo','julian','laura','jc']);g(17,['carballo','julian','laura','jc']);g(23,['maqueda']);g(24,['maqueda']);return o})();
+async function importarGuardias(btn){btn.disabled=true;const st=$('#imp-g-st');let n=0;
+ try{for(const x of IMP_ENE){await setDoc(doc(db,'turnos',x.fecha+'_'+x.persona),{...x,por:yo,ts:Date.now()});n++}st.textContent=`Hecho: ${n} guardias cargadas.`;toast('Guardias de enero cargadas')}
+ catch(e){st.textContent=`Se cargaron ${n} de ${IMP_ENE.length}.`;fail(e)}btn.disabled=false}
 async function importarDic(btn){btn.disabled=true;const st=$('#imp-st');let n=0;
  try{for(const x of IMP_DIC){await setDoc(doc(db,'turnos',x.fecha+'_'+x.persona),{...x,por:yo,ts:Date.now()});n++;if(n%10===0)st.textContent=`${n} de ${IMP_DIC.length}…`}
   await setDoc(doc(db,'config','cadencia'),{...cfgC,over:{...(cfgC.over||{}),'2026-12-21':'C','2026-12-28':'A'}});
@@ -982,10 +998,10 @@ document.addEventListener('click',async ev=>{const t=ev.target.closest('button')
   t.disabled=true;if(await guardarTurno(s,id,Object.keys(n).length?n:null)){toast('Guardado');renderEditor();if(!$('#w-lg').classList.contains('hid'))cargarOpcionesLG()}t.disabled=false;return}
  if(t.id==='ed-reset'){if(!(await aviso72(selDia,editP,null)))return;if(await guardarTurno(selDia,editP,null))renderEditor();return}
  if(t.id==='nota-save'){const s=selDia,x=$('#nota').value.trim();try{if(x)await setDoc(priv('nota_'+s),{tipo:'nota',fecha:s,texto:x});else await deleteDoc(priv('nota_'+s));toast('Nota guardada')}catch(e){fail(e)}return}
- if(d.ej){const j=juicios.find(x=>x.id===d.ej),f=$('#jf');if(!j)return;editJ=j.id;fotoNueva=null;
+ if(d.ej){const j=juicios.find(x=>x.id===d.ej),f=$('#jf');if(!j)return;editJ=j.id;subJui='nuevo';renderJuicios();fotoNueva=null;
   f.lugar.value=j.lugar||'Sevilla';f.mod.value=j.mod||'Presencial';f.sol.checked=!!j.sol;f.con.checked=!!j.con;f.jur.value=j.jur||'Penal';f.sala.value=j.sala||'';f.fecha.value=j.fecha||'';f.hora.value=j.hora||'';f.citado.value=j.citado||'';f.proc.value=j.proc||'';f.inf.value=j.inf||'';
   $('#jtit').textContent='Editar juicio';$('#jcancel').classList.remove('hid');$('#jprev').classList.add('hid');jform();f.scrollIntoView({behavior:'smooth'});return}
- if(t.id==='jcancel'){resetJ();return}
+ if(t.id==='jcancel'){resetJ();subJui='lista';renderJuicios();return}
  if(d.bj){if(t.dataset.ok){try{await deleteDoc(priv(d.bj));await deleteDoc(priv('foto_'+d.bj));toast('Juicio borrado')}catch(e){fail(e)}}else{t.dataset.ok=1;t.textContent='¿Seguro? Toca otra vez'}return}
  if(d.vfoto){const bx=$('#fx-'+d.vfoto);if(bx.innerHTML){bx.innerHTML='';return}bx.textContent='Cargando…';try{const x=await getDoc(priv('foto_'+d.vfoto));bx.innerHTML=x.exists()?`<img src="${esc(x.data().img)}" alt="Foto del juicio">`:'Sin foto'}catch(e){bx.textContent='No se pudo cargar'}return}
  if(d.blg){try{await deleteDoc(doc(db,'lg',d.blg));toast('Borrado');renderLG()}catch(e){fail(e)}return}
@@ -994,6 +1010,7 @@ document.addEventListener('click',async ev=>{const t=ev.target.closest('button')
   try{await setDoc(doc(db,'config','festivos'),cfgF)}catch(e){fail(e)}return}
  if(t.id==='notif'){activarAvisos();return}
  if(t.id==='imp-dic'){importarDic(t);return}
+ if(t.id==='imp-ene'){importarGuardias(t);return}
  if(d.bjx){const[p,de]=d.bjx.split('|');if(!t.dataset.ok){t.dataset.ok=1;t.textContent='¿Seguro?';return}try{await setDoc(doc(db,'config','bajas'),{lista:(cfgB.lista||[]).filter(x=>!(x.persona===p&&x.desde===de))});toast('Quitada')}catch(e){fail(e)}return}
  if(t.id==='plan-save'){const emails={},admins=[];let malo='';
   for(const i of $$('[data-pe]')){const v=i.value.trim().toLowerCase();if(!v)continue;if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(v)){malo=v;break}if(emails[v]){malo=v+' (repetido)';break}emails[v]=i.dataset.pe;if($(`[data-adm="${i.dataset.pe}"]`)?.checked)admins.push(v)}
@@ -1022,7 +1039,7 @@ $('#jf').addEventListener('submit',async ev=>{ev.preventDefault();
  try{if(fotoNueva)await setDoc(priv('foto_'+id),{tipo:'foto',img:fotoNueva});await setDoc(priv(id),j);
   if(f.marcar.checked&&j.fecha){let o=T[j.fecha+'|'+yo];if(!o){const x=await getDoc(doc(db,'turnos',j.fecha+'_'+yo));if(x.exists())o=x.data()}
    const{fecha,persona,por,ts,...n}=o||{};n.juicio=true;n.juicioTxt=[j.hora,j.jur,j.sala].filter(Boolean).join(' ');await guardarTurno(j.fecha,yo,n)}
-  toast('Juicio guardado');resetJ()}catch(e){fail(e)}btn.disabled=false});
+  toast('Juicio guardado');resetJ();subJui='lista';renderJuicios()}catch(e){fail(e)}btn.disabled=false});
 $('#bjf').addEventListener('submit',async ev=>{ev.preventDefault();const f=ev.target;if(!f.d.value)return;if(f.h.value&&f.h.value<f.d.value){toast('La fecha de fin es anterior a la de inicio.');return}
  const x={persona:f.p.value,codigo:f.c.value,desde:f.d.value,hasta:f.h.value||''};
  try{await setDoc(doc(db,'config','bajas'),{lista:[...(cfgB.lista||[]).filter(y=>!(y.persona===x.persona&&y.desde===x.desde)),x]});f.reset();toast('Añadida')}catch(e){fail(e)}});
