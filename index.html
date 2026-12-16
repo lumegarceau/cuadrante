@@ -215,6 +215,36 @@ main{padding-top:10px}
 #splash.out{opacity:0;pointer-events:none}
 @keyframes sp-in{from{opacity:0;transform:scale(.88)}to{opacity:1;transform:none}}
 @keyframes sp-bar{0%{transform:translateX(-100%)}100%{transform:translateX(250%)}}
+/* subpestañas y periodos */
+.subtabs{display:flex;gap:6px;overflow-x:auto;padding:2px 2px 10px;scrollbar-width:none}.subtabs::-webkit-scrollbar{display:none}
+.subtabs button{flex:none;min-height:38px;padding:0 14px;border-radius:19px;border:1px solid var(--line);background:var(--card);font-weight:700;font-size:14px;color:var(--ink);cursor:pointer}
+.subtabs button.on{background:var(--navy);border-color:var(--navy);color:#fff}
+table.cad td{text-align:left;vertical-align:top;white-space:normal;font-size:13px;line-height:1.35}
+table.cad td:first-child{font-weight:800}table.cad td span{display:block}table.cad span.yo{color:var(--acc);font-weight:800}
+table.cad tr.act td{background:var(--today)}
+.mi-turno{margin:0 0 10px;padding:10px 12px;border-radius:12px;background:var(--today);font-size:15px}
+input[type=number]{width:100%;min-height:46px;padding:9px 12px;font-size:16px;border:1px solid var(--line);border-radius:10px;background:var(--card)}
+.perh{display:flex;justify-content:space-between;gap:10px;align-items:flex-start;flex-wrap:wrap}
+.mcs{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:14px;margin:12px 0}
+.mct{font-weight:800;margin:0 0 6px}
+.mcg{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px}
+.mcg b{font-size:11px;color:var(--mute);text-align:center}
+.md{position:relative;min-height:40px;border:1px solid var(--line);border-radius:9px;background:var(--card);font-weight:700;font-size:14px;color:var(--ink);cursor:pointer;padding:0}
+.md.nl{color:var(--red)}.md.on{background:var(--acc);border-color:var(--acc);color:#fff}
+.md.out{display:grid;place-items:center;border-color:transparent;background:none;color:var(--line);cursor:default}
+.md:disabled{cursor:default}
+.md small{position:absolute;top:-6px;right:-5px;min-width:17px;height:17px;border-radius:9px;background:var(--navy);color:#fff;font-size:10px;line-height:17px;padding:0 4px}
+.md.on small{background:#f5b400;color:#2a1c00}
+.perf{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;padding:10px 0;border-top:1px solid var(--line)}
+.perf .ok b{color:var(--ok)}
+.elist{display:grid;gap:0;margin-top:4px}
+.erow{display:grid;grid-template-columns:7.5em minmax(0,1fr);gap:10px;padding:7px 0;border-top:1px solid var(--line);font-size:14px}
+.erow .yo{color:var(--acc);font-weight:800}
+.pchk{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:0 10px}
+.pchk .chk{min-height:40px;font-weight:500}
+.sres{display:grid;place-items:center;gap:2px;padding:18px;border-radius:16px;background:var(--today);text-align:center}
+.sres b{font-size:30px;font-weight:800;color:var(--ink)}.sres.win b{color:var(--acc)}
+b.win{color:var(--acc)}
 @media(prefers-reduced-motion:reduce){.toast{transition:none}#splash img,#splash .sp-l i{animation:none}}
 </style></head>
 <body>
@@ -278,17 +308,22 @@ main{padding-top:10px}
 </section>
 
 <section id="t-basica" hidden>
-  <div class="card"><h3 style="margin:0 0 8px">Rotación de permisos por grupo</h3><div class="scroll"><table id="rot"></table></div>
-  <p class="note">Grupo A: Julián, Escobar, Laura, Carballo · Grupo B: Myriam, Ale, Maqueda, Fran · Grupo C: Luis, Elena, José Carlos. La fila 26-27 sigue la rotación; confírmala.</p></div>
+  <div class="subtabs" id="sub-basica"></div>
+  <div id="pl-basica"></div>
+  <div id="pref-wrap" class="hid">
   <div class="card"><h3 style="margin:0 0 8px">Preferencias</h3>
   <form id="pf" class="form"><div class="two"><label>Periodo<select name="per"><option>Navidad</option><option>Semana Santa</option><option>Feria</option><option>Puente</option><option>Vacaciones</option><option>Otro</option></select></label><label>Año / fechas<input type="text" name="cuando" placeholder="p. ej. Navidad 26-27"></label></div>
   <label>Preferencia<textarea name="txt"></textarea></label><div class="acts"><button class="btn" type="submit">Añadir</button></div></form>
   <div class="list" id="plist"></div>
   <p class="note">Aquí se cargarán las preferencias de años anteriores.</p></div>
+  </div>
 </section>
 
 <section id="t-jefes" hidden>
-  <div class="card"><h3 style="margin:0 0 8px">Cómo quieres recibir los cambios</h3>
+  <div class="subtabs" id="sub-jefes"></div>
+  <div id="pl-jefes"></div>
+  <div id="jefes-gen">
+  <div class="card" id="card-avisos"><h3 style="margin:0 0 8px">Cómo quieres recibir los cambios</h3>
   <div class="seg" id="modo"><label><input type="radio" name="modo" value="inmediata">Aviso al móvil</label><label><input type="radio" name="modo" value="informe">Informe al entrar</label><label><input type="radio" name="modo" value="ambos">Los dos</label></div>
   <p class="note">Aviso al móvil: te llega una notificación aunque tengas la app cerrada (tarda hasta unos 10 minutos). Informe: al abrir la app ves todo lo cambiado desde tu última visita.</p>
   <button class="btn sec" id="notif">Activar avisos en este móvil</button><p class="note" id="notifst"></p></div>
@@ -297,6 +332,7 @@ main{padding-top:10px}
   <div class="card"><h3 style="margin:0 0 4px">Grupo que cubre las tardes</h3><p class="note" style="margin:0 0 8px">Rotación A-B-C semanal: semana del 30 nov 2026 = B; semanas del 4 y del 11 de enero de 2027 = B y desde ahí C, A, B… Cambia el grupo en las semanas especiales.</p><div id="cad"></div></div>
   <div class="card"><h3 style="margin:0 0 8px">Festivos</h3><div id="fest"></div>
   <form id="ff" class="form" style="margin-top:12px"><div class="two"><label>Fecha<input type="date" name="f"></label><label>Nombre<input type="text" name="n"></label></div><div class="acts"><button class="btn sec" type="submit">Añadir festivo</button></div></form></div>
+  </div>
 </section>
 
 <section id="t-lg" hidden>
@@ -442,7 +478,7 @@ const ICO={cuadrante:'<rect x="3.5" y="5" width="17" height="15.5" rx="3" fill="
  basica:'<circle cx="9" cy="8.5" r="3.2" fill="none" stroke="currentColor" stroke-width="2"/><path d="M3.5 19.5c.6-3.3 2.8-5 5.5-5s4.9 1.7 5.5 5M16 5.5a3 3 0 010 6M17.5 14.8c1.7.6 2.8 2.2 3.1 4.7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>',
  jefes:'<path d="M12 3l7.5 3v5.5c0 4.4-3.1 8-7.5 9.5-4.4-1.5-7.5-5.1-7.5-9.5V6z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M9 12l2.2 2.2L15.5 10" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>',
  plantilla:'<circle cx="12" cy="12" r="3" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 2.8v2.4M12 18.8v2.4M2.8 12h2.4M18.8 12h2.4M5.5 5.5l1.7 1.7M16.8 16.8l1.7 1.7M5.5 18.5l1.7-1.7M16.8 7.2l1.7-1.7" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>'};
-function tabsHTML(){const t=[['cuadrante','Cuadrante'],['juicios','Juicios'],['estad','Estadística'],['lg','LG']];if(esBas())t.push(['basica','Básica']);if(esJefe())t.push(['jefes','Jefes']);if(esAdmin())t.push(['plantilla','Plantilla']);
+function tabsHTML(){const t=[['cuadrante','Cuadrante'],['juicios','Juicios'],['estad','Estadística'],['lg','LG']];if(esBas())t.push(['basica','Básica']);if(esJefe()||esAdmin())t.push(['jefes','Jefes']);if(esAdmin())t.push(['plantilla','Plantilla']);
  if(!t.some(x=>x[0]===tab))tab='cuadrante';
  $('#tabs').innerHTML=t.map(([k,n])=>`<button data-tab="${k}" class="${k===tab?'on':''}"><svg viewBox="0 0 24 24" aria-hidden="true">${ICO[k]}</svg>${n}${k==='jefes'&&nuevos?`<span class="badge">${nuevos}</span>`:''}</button>`).join('');
  for(const s of $$('main>section'))s.hidden=s.id!=='t-'+tab}
@@ -574,13 +610,125 @@ async function cargarOpcionesLG(){const sel=$('#ed-lg');if(!sel)return;const id=
  catch(e){sel.innerHTML='<option value="">No se pudo cargar</option>'}}
 
 /* ---------- básica ---------- */
-function renderBasica(){const R=[['23-24','A','B','C'],['24-25','B','C','A'],['25-26','C','A','B'],['26-27','A','B','C']];
- $('#rot').innerHTML='<thead><tr><th>Año</th><th>Puente Constitución + 1ª sem. Navidad</th><th>Semana Santa + 2ª sem. Navidad</th><th>Feria + 3ª sem. Navidad</th></tr></thead><tbody>'+R.map(r=>`<tr><td>${r[0]}</td><td>Grupo ${r[1]}</td><td>Grupo ${r[2]}</td><td>Grupo ${r[3]}</td></tr>`).join('')+'</tbody>';
+function renderBasica(){renderPlan('basica');
  $('#plist').innerHTML=prefs.length?[...prefs].sort((a,b)=>a.per.localeCompare(b.per)||ms(b.ts)-ms(a.ts)).map(p=>`<div class="it"><div class="t">${esc(p.per)}<small>${esc(p.cuando||'')}</small></div><div><p><b>${esc(PID[p.autor]?.n||'')}</b>: ${esc(p.txt)}</p>${p.autor===yo?`<button class="btn dan sm" data-bp="${p.id}">Borrar</button>`:''}</div></div>`).join(''):'<div class="empty">Sin preferencias todavía.</div>'}
+
+/* ---------- periodos, cadencias y sorteos (Básica y Jefes) ---------- */
+const CATS=[['navidad','Navidad'],['ss','Semana Santa'],['verano','Verano'],['puentes','Puentes']];
+const NCAT=Object.fromEntries(CATS);
+/* Cadencias de la escala básica. paso -1: cada año el último turno pasa a ser el primero. */
+const CAD={
+ navidad:{base:2025,cols:['Primer turno','Segundo turno','Tercer turno'],paso:-1,grupos:[['myriam','ale','maqueda','laura'],['fran','julian','escobar','elena'],['luis','jc','carballo']]},
+ ss:{base:2025,cols:['Primer turno','Segundo turno'],paso:1,grupos:[['myriam','elena','luis','ale','laura'],['fran','escobar','jc','maqueda','julian','carballo']]},
+ verano:{base:2025,cols:['Julio','Agosto','Septiembre'],paso:-1,grupos:[['jc','ale','julian','carballo'],['myriam','elena','laura'],['fran','luis','escobar','maqueda']]}};
+function ordenCad(cat,y){const c=CAD[cat],n=c.grupos.length,k=y-c.base;return c.cols.map((_,i)=>c.grupos[(((i+c.paso*k)%n)+n)%n])}
+const MIEMB={basica:P.filter(p=>p.r==='basica').map(p=>p.id),jefes:JEFES};
+let subB='navidad',subJ='gen';const lastSub={};
+const periodos={basica:[],jefes:[]},elecs={basica:[],jefes:[]},sorteos={basica:[],jefes:[]};
+const draft={},edPer={};let editPer={basica:null,jefes:null};
+const subDe=es=>es==='basica'?subB:subJ;
+function refrescarPlan(es){if((es==='basica'&&tab==='basica')||(es==='jefes'&&tab==='jefes'))renderPlan(es)}
+function rangos(dias){const d=[...dias].sort();const out=[];let a=null,b=null;
+ for(const s of d){if(b&&iso(add(parse(b),1))===s){b=s;continue}if(a)out.push([a,b]);a=b=s}if(a)out.push([a,b]);
+ return out.map(([x,y])=>x===y?corta(x):(x.slice(0,7)===y.slice(0,7)?parse(x).getDate()+'–'+corta(y):corta(x)+' – '+corta(y))).join(', ')}
+const consecutivos=dias=>{const d=[...dias].sort();for(let i=1;i<d.length;i++)if(iso(add(parse(d[i-1]),1))!==d[i])return false;return true};
+const nombres=ids=>ids.map(id=>PID[id]?.n||id).join(', ');
+
+function renderPlan(es){const sub=subDe(es),tabs=es==='basica'?[...CATS,['pref','Preferencias']]:[['gen','Avisos y ajustes'],...CATS];
+ $('#sub-'+es).innerHTML=tabs.map(([k,n])=>`<button data-sub="${es}|${k}" class="${k===sub?'on':''}">${n}</button>`).join('');
+ if(es==='basica')$('#pref-wrap').classList.toggle('hid',sub!=='pref');else $('#jefes-gen').classList.toggle('hid',sub!=='gen');
+ const box=$('#pl-'+es);if(sub==='pref'||sub==='gen'){box.innerHTML='';lastSub[es]=sub;return}
+ if(lastSub[es]!==sub||!$('#pers-'+es)){lastSub[es]=sub;editPer[es]=null;
+  box.innerHTML=`<div id="cad-${es}"></div><h4>PERIODOS PARA ELEGIR DÍAS</h4><div id="pers-${es}"></div>${esAdmin()?formPeriodo(es,sub):''}<h4>SORTEOS</h4>${esAdmin()?formSorteo(es):''}<div id="sh-${es}"></div>`}
+ $('#cad-'+es).innerHTML=es==='basica'&&CAD[sub]?cadHTML(sub):(es==='jefes'?'<p class="note" style="margin:4px 2px 0">Inspector y subinspectores no tienen turnos rotatorios: se elige directamente en cada periodo.</p>':'<p class="note" style="margin:4px 2px 0">Los puentes no tienen turnos rotatorios: se reparten con periodos y sorteos.</p>');
+ const l=periodos[es].filter(p=>p.cat===sub).sort((a,b)=>b.desde.localeCompare(a.desde));
+ $('#pers-'+es).innerHTML=l.length?l.map(p=>perHTML(es,p)).join(''):`<div class="card"><p class="empty" style="margin:0">No hay ningún periodo abierto.${esAdmin()?' Créalo con el formulario de abajo.':''}</p></div>`;
+ const so=sorteos[es].filter(x=>x.cat===sub).sort((a,b)=>ms(b.ts)-ms(a.ts));
+ $('#sh-'+es).innerHTML=so.length?`<div class="card list">${so.map(x=>{const d=new Date(ms(x.ts)||Date.now());return`<div class="it"><div class="t">${d.getDate()} ${mes3[d.getMonth()]}<small>${d.getFullYear()}</small></div><div><p><b>${esc(x.titulo||'Sorteo')}</b></p><p>Ganador: <b class="win">${esc(PID[x.ganador]?.n||'')}</b></p><p class="note" style="margin:0">Entre ${esc(nombres(x.participantes||[]))} · lo hizo ${esc(PID[x.por]?.n||'')}</p>${esAdmin()?`<button class="btn dan sm" data-sdel="${x.id}" style="margin-top:6px">Borrar</button>`:''}</div></div>`}).join('')}</div>`:(esAdmin()?'':'<div class="card"><p class="empty" style="margin:0">Todavía no se ha hecho ningún sorteo.</p></div>')}
+
+function cadHTML(cat){const c=CAD[cat],y0=new Date().getFullYear(),ys=[];for(let y=2025;y<=y0+4;y++)ys.push(y);
+ const mio=y=>{const o=ordenCad(cat,y),i=o.findIndex(g=>g.includes(yo));return i<0?null:c.cols[i]};
+ const ya=cat==='navidad'?y0:(new Date().getMonth()>(cat==='ss'?4:8)?y0+1:y0);
+ const aviso=mio(ya)?`<p class="mi-turno">Te toca <b>${esc(mio(ya))}</b> en ${esc(NCAT[cat])} ${ya}${mio(ya+1)?` y <b>${esc(mio(ya+1))}</b> en ${ya+1}`:''}.</p>`:'';
+ return`<div class="card"><h3 style="margin:0 0 6px">Cadencia · ${esc(NCAT[cat])}</h3>${aviso}<div class="scroll"><table class="cad"><thead><tr><th>Año</th>${c.cols.map(x=>`<th>${x}</th>`).join('')}</tr></thead><tbody>${ys.map(y=>`<tr class="${y===ya?'act':''}"><td>${y}</td>${ordenCad(cat,y).map(g=>`<td>${g.map(id=>`<span class="${id===yo?'yo':''}">${esc(PID[id].n)}</span>`).join('')}</td>`).join('')}</tr>`).join('')}</tbody></table></div>
+ <p class="note" style="margin:8px 0 0">${cat==='ss'?'Los dos turnos se alternan cada año.':'Cada año el turno que iba el último pasa a ser el primero.'} 2025 y 2026 son los de vuestra hoja; los siguientes se calculan.</p></div>`}
+
+function personaEd(es,p){const parts=p.participantes||[];if(edPer[p.id]&&parts.includes(edPer[p.id]))return edPer[p.id];if(parts.includes(yo))return yo;return esAdmin()?parts[0]||null:null}
+function selDe(p,per){const k=p.id+'|'+per;if(draft[k])return draft[k].set;const e=elecs[p.escala].find(x=>x.periodo===p.id&&x.persona===per);return new Set(e?.dias||[])}
+function perHTML(es,p){const per=personaEd(es,p),sel=per?selDe(p,per):new Set(),dk=p.id+'|'+per,sucio=!!draft[dk]?.dirty;
+ const ele=elecs[es].filter(x=>x.periodo===p.id),cnt={};for(const e of ele)if(e.persona!==per)for(const d of e.dias||[])cnt[d]=(cnt[d]||0)+1;for(const d of sel)cnt[d]=(cnt[d]||0)+1;
+ const puede=per&&(per===yo||esAdmin()),parts=p.participantes||[];
+ let h=`<div class="card per"><div class="perh"><div><h3 style="margin:0">${esc(p.nombre||NCAT[p.cat])}</h3><p class="note" style="margin:2px 0 0">${esc(corta(p.desde))} ${p.desde.slice(0,4)} – ${esc(corta(p.hasta))} ${p.hasta.slice(0,4)} · ${p.dias} día${p.dias>1?'s':''} por persona${p.consecutivos?' · consecutivos':' · sueltos'}</p></div>
+ ${esAdmin()?`<div class="acts"><button class="btn sec sm" data-pedit="${p.id}">Editar</button><button class="btn dan sm" data-pdel="${p.id}">Borrar</button></div>`:''}</div>`;
+ if(esAdmin()&&parts.length)h+=`<label class="fld" style="margin-top:10px">Elegir los días de<select data-pper="${p.id}">${parts.map(id=>`<option value="${id}"${id===per?' selected':''}>${esc(PID[id]?.n||id)}${elecs[es].some(x=>x.periodo===p.id&&x.persona===id)?' ✓':''}</option>`).join('')}</select></label>`;
+ else if(!per)h+=`<p class="note">No participas en este periodo.</p>`;
+ h+=miniCal(p,sel,cnt,!!puede);
+ if(puede)h+=`<div class="perf"><span class="${sel.size===p.dias?'ok':''}"><b>${sel.size}</b> de ${p.dias} días${per!==yo?' · '+esc(PID[per].n):''}${sucio?' · sin guardar':''}</span><div class="acts"><button class="btn sm" data-psave="${p.id}">Guardar</button>${sel.size?`<button class="btn sec sm" data-pclr="${p.id}">Borrar días</button>`:''}</div></div>`;
+ h+=`<div class="elist">${parts.map(id=>{const e=ele.find(x=>x.persona===id);return`<div class="erow"><span class="${id===yo?'yo':''}">${esc(PID[id]?.n||id)}</span><span>${e&&e.dias?.length?esc(rangos(e.dias)):'<i class="note">pendiente</i>'}</span></div>`}).join('')}</div></div>`;
+ return h}
+function miniCal(p,sel,cnt,puede){let h='',m=new Date(parse(p.desde).getFullYear(),parse(p.desde).getMonth(),1);const fin=parse(p.hasta);
+ while(m<=fin){const y=m.getFullYear(),mo=m.getMonth(),off=(m.getDay()+6)%7,n=new Date(y,mo+1,0).getDate();
+  h+=`<div class="mc"><div class="mct">${mesT(mo)} ${y}</div><div class="mcg">${['L','M','X','J','V','S','D'].map(d=>`<b>${d}</b>`).join('')}${'<i></i>'.repeat(off)}`;
+  for(let d=1;d<=n;d++){const s=iso(new Date(y,mo,d));
+   h+=s>=p.desde&&s<=p.hasta?`<button class="md${sel.has(s)?' on':''}${laborable(s)?'':' nl'}" data-md="${p.id}|${s}"${puede?'':' disabled'}>${d}${cnt[s]?`<small>${cnt[s]}</small>`:''}</button>`:`<span class="md out">${d}</span>`}
+  h+='</div></div>';m=new Date(y,mo+1,1)}
+ return`<div class="mcs">${h}</div>`}
+function chkPersonas(es,name,marcados){return`<div class="pchk">${MIEMB[es].map(id=>`<label class="chk"><input type="checkbox" name="${name}" value="${id}"${marcados.includes(id)?' checked':''}>${esc(PID[id].n)}</label>`).join('')}</div>`}
+function formPeriodo(es,cat){const quick=es==='basica'&&CAD[cat]?CAD[cat].cols.map((c,i)=>`<button type="button" class="btn sec sm" data-qs="${es}|${i}">${c}</button>`).join(''):'';
+ return`<div class="card"><h3 style="margin:0 0 8px" id="nft-${es}">Nuevo periodo</h3><form class="form" data-nf="${es}" autocomplete="off">
+ <label>Nombre<input type="text" name="n" placeholder="p. ej. ${esc(NCAT[cat])} ${new Date().getFullYear()+1}${quick?' · primer turno':''}"></label>
+ <div class="two"><label>Desde<input type="date" name="d" required></label><label>Hasta<input type="date" name="h" required></label></div>
+ <div class="two"><label>Días por persona<input type="number" name="k" min="1" max="92" value="7" required></label><label class="chk" style="align-self:end"><input type="checkbox" name="c">Días consecutivos</label></div>
+ <div class="fld">Participantes<div class="acts" style="margin:4px 0">${quick}<button type="button" class="btn sec sm" data-qs="${es}|all">Todos</button><button type="button" class="btn sec sm" data-qs="${es}|none">Ninguno</button></div>${chkPersonas(es,'p',MIEMB[es])}</div>
+ ${quick?'<p class="note" style="margin:0">Los botones de turno usan la cadencia del año de la fecha «Desde».</p>':''}
+ <div class="acts"><button class="btn" type="submit" id="nfb-${es}">Crear periodo</button><button class="btn sec hid" type="button" data-nfc="${es}">Cancelar edición</button></div></form></div>`}
+function formSorteo(es){return`<div class="card"><form class="form" data-sf="${es}" autocomplete="off"><label>Para qué es el sorteo<input type="text" name="t" placeholder="p. ej. Desempate del 31 de diciembre"></label>
+ <div class="fld">Entran en el sorteo<div class="acts" style="margin:4px 0"><button type="button" class="btn sec sm" data-qsall="${es}">Todos</button><button type="button" class="btn sec sm" data-qsnone="${es}">Ninguno</button></div>${chkPersonas(es,'s',[])}</div>
+ <button class="btn" type="submit">Realizar sorteo</button><div class="sres hid" id="sres-${es}"></div></form></div>`}
+function anioCad(cat,desde){if(!desde)return new Date().getFullYear();const d=parse(desde);return cat==='navidad'&&d.getMonth()<2?d.getFullYear()-1:d.getFullYear()}
+async function guardarEleccion(es,p,per){const k=p.id+'|'+per,set=selDe(p,per),dias=[...set].sort();
+ if(dias.length>p.dias){toast(`Como máximo ${p.dias} días.`);return}
+ if(p.consecutivos&&dias.length>1&&!consecutivos(dias)){toast('En este periodo los días tienen que ser seguidos.');return}
+ const ref=doc(db,'elecciones',p.id+'_'+per);
+ try{if(dias.length)await setDoc(ref,{periodo:p.id,persona:per,escala:es,dias,por:yo,ts:Date.now()});else await deleteDoc(ref);delete draft[k];toast(dias.length<p.dias&&dias.length?`Guardado: ${dias.length} de ${p.dias} días.`:'Guardado');renderPlan(es)}catch(e){fail(e)}}
+function sortear(es,form){const ids=[...form.querySelectorAll('input[name=s]:checked')].map(i=>i.value);if(ids.length<2){toast('Marca al menos a dos personas.');return}
+ const r=new Uint32Array(1);crypto.getRandomValues(r);const gan=ids[r[0]%ids.length],titulo=form.t.value.trim(),box=$('#sres-'+es),btn=form.querySelector('[type=submit]');
+ btn.disabled=true;box.classList.remove('hid');let i=0,t=0;const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
+ const fin=async()=>{box.innerHTML=`<span class="note">Ganador</span><b>${esc(PID[gan].n)}</b>`;box.classList.add('win');
+  try{await addDoc(collection(db,'sorteos'),{escala:es,cat:subDe(es),titulo,participantes:ids,ganador:gan,por:yo,ts:serverTimestamp()});form.t.value=''}catch(e){fail(e)}btn.disabled=false};
+ if(reduce){fin();return}box.classList.remove('win');
+ const paso=()=>{box.innerHTML=`<span class="note">Sorteando…</span><b>${esc(PID[ids[i++%ids.length]].n)}</b>`;t+=1;if(t<22)setTimeout(paso,40+t*6);else fin()};paso()}
+async function enviarPeriodo(es,form){const d=form.d.value,h=form.h.value,k=+form.k.value,parts=[...form.querySelectorAll('input[name=p]:checked')].map(i=>i.value);
+ if(!d||!h||h<d){toast('Revisa las fechas.');return}if(!(k>=1)){toast('Pon cuántos días puede pedir cada uno.');return}if(!parts.length){toast('Marca al menos un participante.');return}
+ const dur=Math.round((utc(h)-utc(d))/864e5)+1;if(dur>120){toast('El periodo no puede pasar de 120 días.');return}if(k>dur){toast('Hay más días por persona que días en el periodo.');return}
+ const cat=subDe(es),id=editPer[es]||('p'+Date.now().toString(36)+Math.random().toString(36).slice(2,6)),viejo=periodos[es].find(x=>x.id===id);
+ const x={escala:es,cat,nombre:form.n.value.trim()||`${NCAT[cat]} ${anioCad(cat,d)}`,desde:d,hasta:h,dias:k,consecutivos:form.c.checked,participantes:parts,por:viejo?.por||yo,ts:viejo?.ts||Date.now()};
+ const btn=form.querySelector('[type=submit]');btn.disabled=true;
+ try{await setDoc(doc(db,'periodos',id),x);toast(editPer[es]?'Periodo actualizado':'Periodo creado');editPer[es]=null;form.reset();$('#nft-'+es).textContent='Nuevo periodo';$('#nfb-'+es).textContent='Crear periodo';form.querySelector('[data-nfc]').classList.add('hid');form.querySelectorAll('input[name=p]').forEach(i=>i.checked=true)}catch(e){fail(e)}btn.disabled=false}
+async function clicPlan(t,d){
+ if(d.sub){const[es,k]=d.sub.split('|');if(es==='basica')subB=k;else subJ=k;renderPlan(es);return true}
+ if(d.md){const[pid,s]=d.md.split('|'),p=[...periodos.basica,...periodos.jefes].find(x=>x.id===pid);if(!p)return true;const per=personaEd(p.escala,p);if(!per||(per!==yo&&!esAdmin()))return true;
+  const k=pid+'|'+per,set=new Set(selDe(p,per));if(set.has(s))set.delete(s);else{if(set.size>=p.dias){toast(`Ya tienes los ${p.dias} días. Quita uno para cambiarlo.`);return true}set.add(s)}
+  draft[k]={set,dirty:true};renderPlan(p.escala);return true}
+ if(d.psave||d.pclr){const pid=d.psave||d.pclr,p=[...periodos.basica,...periodos.jefes].find(x=>x.id===pid);if(!p)return true;const per=personaEd(p.escala,p);
+  if(d.pclr){draft[pid+'|'+per]={set:new Set(),dirty:true}}await guardarEleccion(p.escala,p,per);return true}
+ if(d.pdel){const p=[...periodos.basica,...periodos.jefes].find(x=>x.id===d.pdel);if(!p)return true;if(!t.dataset.ok){t.dataset.ok=1;t.textContent='¿Seguro? Se borran también los días elegidos';return true}
+  try{for(const e of elecs[p.escala].filter(x=>x.periodo===p.id))await deleteDoc(doc(db,'elecciones',e.id));await deleteDoc(doc(db,'periodos',p.id));toast('Periodo borrado')}catch(e){fail(e)}return true}
+ if(d.pedit){const p=[...periodos.basica,...periodos.jefes].find(x=>x.id===d.pedit);if(!p)return true;const es=p.escala,f=document.querySelector(`[data-nf="${es}"]`);if(!f)return true;
+  editPer[es]=p.id;f.n.value=p.nombre||'';f.d.value=p.desde;f.h.value=p.hasta;f.k.value=p.dias;f.c.checked=!!p.consecutivos;f.querySelectorAll('input[name=p]').forEach(i=>i.checked=(p.participantes||[]).includes(i.value));
+  $('#nft-'+es).textContent='Editar periodo';$('#nfb-'+es).textContent='Guardar cambios';f.querySelector('[data-nfc]').classList.remove('hid');f.scrollIntoView({behavior:'smooth',block:'start'});return true}
+ if(d.nfc){const es=d.nfc,f=document.querySelector(`[data-nf="${es}"]`);editPer[es]=null;f.reset();f.querySelectorAll('input[name=p]').forEach(i=>i.checked=true);$('#nft-'+es).textContent='Nuevo periodo';$('#nfb-'+es).textContent='Crear periodo';t.classList.add('hid');return true}
+ if(d.qs){const[es,v]=d.qs.split('|'),f=document.querySelector(`[data-nf="${es}"]`);let ids=v==='all'?MIEMB[es]:v==='none'?[]:ordenCad(subDe(es),anioCad(subDe(es),f.d.value))[+v];
+  f.querySelectorAll('input[name=p]').forEach(i=>i.checked=ids.includes(i.value));return true}
+ if(d.qsall||d.qsnone){const f=document.querySelector(`[data-sf="${d.qsall||d.qsnone}"]`);f.querySelectorAll('input[name=s]').forEach(i=>i.checked=!!d.qsall);return true}
+ if(d.sdel){if(!t.dataset.ok){t.dataset.ok=1;t.textContent='¿Seguro?';return true}try{await deleteDoc(doc(db,'sorteos',d.sdel))}catch(e){fail(e)}return true}
+ return false}
+document.addEventListener('submit',ev=>{const f=ev.target;if(f.dataset.nf){ev.preventDefault();enviarPeriodo(f.dataset.nf,f)}else if(f.dataset.sf){ev.preventDefault();sortear(f.dataset.sf,f)}});
+document.addEventListener('change',ev=>{const t=ev.target;if(t.dataset?.pper){edPer[t.dataset.pper]=t.value;const p=[...periodos.basica,...periodos.jefes].find(x=>x.id===t.dataset.pper);if(p)renderPlan(p.escala)}});
 
 /* ---------- jefes ---------- */
 function linea(c){const d=new Date(ms(c.ts)||Date.now());return`<div class="it"><div class="t">${esc(corta(c.fecha))}<small>${d.getDate()} ${mes3[d.getMonth()]} ${pad(d.getHours())}:${pad(d.getMinutes())}</small></div><div><p><b>${esc(PID[c.persona]?.n)}</b>${c.autor!==c.persona?` <span class="note">(cambiado por ${esc(PID[c.autor]?.n)})</span>`:''}</p><p>${esc(c.antes)} → <b>${esc(c.despues)}</b></p></div></div>`}
-function renderJefes(){$$('#modo input').forEach(i=>i.checked=i.value===perfil.modo);
+function renderJefes(){renderPlan('jefes');$('#card-avisos').classList.toggle('hid',!esJefe());$$('#modo input').forEach(i=>i.checked=i.value===perfil.modo);
  const lf=$('#lf'),v=lf.value;lf.innerHTML='<option value="">Todos</option>'+P.map(p=>`<option value="${p.id}">${esc(p.n)}</option>`).join('');lf.value=v;
  const l=cambios.filter(c=>!v||c.persona===v);$('#log').innerHTML=l.length?l.slice(0,150).map(linea).join(''):'<div class="empty">Sin cambios registrados.</div>';
  if(nuevos){nuevos=0;tabsHTML()}
@@ -665,10 +813,14 @@ async function arrancar(){if(iniciado)return;iniciado=true;$('#auth').hidden=tru
  const pc=collection(db,'usuarios',me.uid,'privado');
  subs.push(onSnapshot(query(pc,where('tipo','==','nota')),sn=>{for(const k in notas)delete notas[k];sn.docs.forEach(d=>{const x=d.data();notas[x.fecha]=x.texto});if(tab==='cuadrante')renderCal()},()=>{}));
  subs.push(onSnapshot(query(pc,where('tipo','==','juicio')),sn=>{juicios=sn.docs.map(d=>({id:d.id,...d.data()}));if(tab==='juicios')renderJuicios()},()=>{}));
+ for(const es of['basica','jefes']){if(es==='basica'?!esBas():!(esJefe()||esAdmin()))continue;
+  subs.push(onSnapshot(query(collection(db,'periodos'),where('escala','==',es)),sn=>{periodos[es]=sn.docs.map(d=>({id:d.id,...d.data()}));refrescarPlan(es)},()=>{}));
+  subs.push(onSnapshot(query(collection(db,'elecciones'),where('escala','==',es)),sn=>{elecs[es]=sn.docs.map(d=>({id:d.id,...d.data()}));refrescarPlan(es)},()=>{}));
+  subs.push(onSnapshot(query(collection(db,'sorteos'),where('escala','==',es)),sn=>{sorteos[es]=sn.docs.map(d=>({id:d.id,...d.data({serverTimestamps:'estimate'})}));refrescarPlan(es)},()=>{}))}
  if(esBas())subs.push(onSnapshot(collection(db,'basica'),sn=>{prefs=sn.docs.map(d=>({id:d.id,...d.data({serverTimestamps:'estimate'})}));if(tab==='basica')renderBasica()},()=>{}));
- if(esJefe()){let first=true;const t0=Date.now();
+ if(esJefe()||esAdmin()){let first=true;const t0=Date.now();
   subs.push(onSnapshot(query(collection(db,'cambios'),orderBy('ts','desc'),limit(400)),sn=>{cambios=sn.docs.map(d=>({id:d.id,...d.data({serverTimestamps:'estimate'})}));
-   if(first){first=false;informe(prev)}
+   if(first){first=false;if(esJefe())informe(prev)}
    else for(const ch of sn.docChanges()){const c=ch.doc.data({serverTimestamps:'estimate'});if(ch.type==='added'&&ms(c.ts)>t0&&c.autor!==yo){if(tab!=='jefes')nuevos++;if(perfil.modo!=='informe')toast(`${PID[c.persona]?.n} · ${corta(c.fecha)}: ${c.antes} → ${c.despues}`)}}
    if(tab==='jefes')renderJefes();else tabsHTML()},()=>{}))}}
 
@@ -704,6 +856,7 @@ onAuthStateChanged(auth,u=>{if(!u){me=null;yo=null;subs.forEach(f=>f());subs=[];
 
 /* ---------- eventos ---------- */
 document.addEventListener('click',async ev=>{const t=ev.target.closest('button');if(!t)return;const d=t.dataset;
+ if(await clicPlan(t,d))return;
  if(t.id==='menu'){const p=$('#menupan');p.hidden=!p.hidden;t.setAttribute('aria-expanded',String(!p.hidden));return}
  if('instalar' in d){$('#menupan').hidden=true;instalar();return}
  if(d.amodo){pantallaLogin(d.amodo);return}
