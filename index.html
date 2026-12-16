@@ -367,7 +367,7 @@ b.win{color:var(--acc)}
 </section>
 
 <section id="t-lg" hidden>
-  <div class="card lghead"><div><div class="big" id="lgn">—</div><div class="note" style="margin:0">días de LG pendientes</div></div><p class="note" style="margin:0">Se generan solos al trabajar: <b>escala básica</b> 1 día por sábado o domingo y 2 por festivo; <b>inspector y subinspectores</b> 2 por sábado, 3 por domingo y 3 por festivo. Un sábado o domingo festivo cuenta como sábado o domingo.</p></div>
+  <div class="card lghead"><div><div class="big" id="lgn">—</div><div class="note" style="margin:0">días de LG pendientes</div></div><p class="note" style="margin:0">Se generan solos al trabajar: <b>escala básica</b> 1 día por sábado o domingo y 2 por festivo; <b>inspector y subinspectores</b> 2 por sábado; 3 por domingo o festivo, o 2 si el día siguiente también es festivo. Un sábado o domingo festivo cuenta como sábado o domingo.</p></div>
   <h4>PENDIENTES</h4><div class="list" id="lgpend"></div>
   <div class="card"><h3 style="margin:0 0 8px">Añadir días</h3><form id="lgf" class="form"><div class="two"><label>Día que lo generó<input type="date" name="f" required></label><label>Nº de días<select name="n"><option>1</option><option>2</option><option>3</option></select></label></div><label>Motivo<input type="text" name="m" placeholder="p. ej. guardia del 3 de noviembre"></label><div class="acts"><button class="btn" type="submit">Añadir</button></div></form></div>
   <h4>GASTADOS</h4><div class="list" id="lgusados"></div>
@@ -638,6 +638,11 @@ async function calcStats(){const tok=++statTok,ys=anios();if(!ys.includes(statY)
  $('#stab').innerHTML=`<thead><tr><th>Funcionario</th>${SCOL.map(c=>`<th>${SHEAD[c]||c}</th>`).join('')}</tr></thead><tbody>${P.map(p=>`<tr><td>${esc(p.n)}</td>${SCOL.map(c=>`<td class="${cnt[p.id][c]?'':'z'}">${cnt[p.id][c]}</td>`).join('')}</tr>`).join('')}<tr class="tot"><td>Total</td>${SCOL.map(c=>`<td>${tot[c]}</td>`).join('')}</tr></tbody>`;
  $('#snote').textContent=fuentes.length?'Datos: '+fuentes.join(' + ')+'.':'Todavía no hay días trabajados este año.'}
 
+/* ---------- confirmación antes de borrar ---------- */
+function confirmar(titulo,texto,boton='Borrar'){return new Promise(ok=>{$('#m2').innerHTML=`<div class="aviso72"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10.5" fill="#fde9e7"/><path d="M8 8.5h8M10 8.5V7h4v1.5M9 8.5l.6 8.5h4.8l.6-8.5" fill="none" stroke="#b42318" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+ <h3>${esc(titulo)}</h3><p>${texto}</p><div class="acts" style="justify-content:center"><button class="btn sec" id="cfno">Cancelar</button><button class="btn dan" id="cfsi">${esc(boton)}</button></div></div>`;$('#ov2').classList.add('on');
+ const fin=v=>{$('#ov2').classList.remove('on');ok(v)};$('#cfsi').onclick=()=>fin(true);$('#cfno').onclick=()=>fin(false)})}
+
 /* ---------- LG ---------- */
 /* Básica: sábado 1, domingo 1, festivo 2. Inspector y subinspectores: sábado 2; domingo o festivo 3, o 2 si el día siguiente también es festivo. */
 function valorLG(s,id){const w=parse(s).getDay(),ej=JEFES.includes(id),sigFest=!!festivo(iso(add(parse(s),1)));
@@ -653,16 +658,18 @@ async function datosLG(id){const hoy=iso(new Date());
  orig.sort((a,b)=>a.fecha.localeCompare(b.fecha));usos.sort((a,b)=>b.fecha.localeCompare(a.fecha));
  return{orig,usos,pend:orig.reduce((s,o)=>s+Math.max(0,o.resto),0)}}
 const diaCorto=s=>DIA[parse(s).getDay()].slice(0,3)+' '+corta(s)+' '+s.slice(2,4);
-let lgTok=0;
+let lgTok=0,lgOrig=[];
 async function renderLG(){const tok=++lgTok;let D;try{D=await datosLG(yo)}catch(e){console.error(e);$('#lgpend').innerHTML='<div class="empty">No se pudieron leer los datos.</div>';return}if(tok!==lgTok)return;
  $('#lgn').textContent=D.pend;
  const pend=D.orig.filter(o=>o.resto>0);
- $('#lgpend').innerHTML=pend.length?pend.map(o=>`<div class="it"><div class="t">${esc(diaCorto(o.fecha))}<small>${o.resto} de ${o.n} libre${o.n>1?'s':''}</small></div><div><p>${esc(o.txt)}</p>${o.docId&&!o.usados?`<button class="btn dan sm" data-blg="${o.docId}">Borrar</button>`:''}</div></div>`).join(''):'<div class="empty">No tienes días de LG pendientes.</div>';
+ const filas=[];for(const o of pend)for(let i=o.usados;i<o.n;i++)filas.push({o,i});
+ $('#lgpend').innerHTML=filas.length?filas.map(({o,i})=>`<div class="it"><div class="t">${esc(diaCorto(o.fecha))}${o.n>1?`<small>día ${i+1} de ${o.n}</small>`:'<small>1 día</small>'}</div><div><p>${esc(o.txt)}</p>${o.docId&&!o.usados?`<button class="btn dan sm" data-blg="${o.docId}">Borrar</button>`:''}</div></div>`).join(''):'<div class="empty">No tienes días de LG pendientes.</div>';
+ lgOrig=D.orig;
  const lab=k=>{const o=D.orig.find(x=>x.key===k);return o?`${diaCorto(o.fecha)} · ${o.txt}`:'sin día de origen'};
  $('#lgusados').innerHTML=D.usos.length?D.usos.map(u=>`<div class="it"><div class="t">${esc(diaCorto(u.fecha))}<small>libre</small></div><div><p>Gastado del ${esc(lab(u.origen))}</p></div></div>`).join(''):'<div class="empty">Todavía no has gastado ninguno.</div>'}
 async function cargarOpcionesLG(){const sel=$('#ed-lg');if(!sel)return;const id=editP,s=selDia,act=(T[s+'|'+id]||{}).lgOrigen||'';sel.innerHTML='<option value="">Cargando…</option>';
- try{const D=await datosLG(id);if(editP!==id||selDia!==s)return;const ops=D.orig.filter(o=>o.resto>0||o.key===act);
-  sel.innerHTML=ops.length?'<option value="">Elige el día…</option>'+ops.map(o=>`<option value="${esc(o.key)}"${o.key===act?' selected':''}>${esc(diaCorto(o.fecha))} · ${esc(o.txt)} (${o.key===act?'este':o.resto+' disp.'})</option>`).join(''):'<option value="">No hay días de LG pendientes</option>'}
+ try{const D=await datosLG(id);if(editP!==id||selDia!==s)return;const ops=[];for(const o of D.orig){if(o.key===act)ops.push({o,lab:'el que gastas aquí',sel:true});for(let i=o.usados;i<o.n;i++)ops.push({o,lab:o.n>1?`día ${i+1} de ${o.n}`:''})}
+  sel.innerHTML=ops.length?'<option value="">Elige el día…</option>'+ops.map(({o,lab,sel:se})=>`<option value="${esc(o.key)}"${se?' selected':''}>${esc(diaCorto(o.fecha))} · ${esc(o.txt)}${lab?' ('+esc(lab)+')':''}</option>`).join(''):'<option value="">No hay días de LG pendientes</option>'}
  catch(e){sel.innerHTML='<option value="">No se pudo cargar</option>'}}
 
 /* ---------- resumen del mes (jefes y administradores) ---------- */
@@ -811,7 +818,7 @@ async function clicPlan(t,d){
   const k=pid+'|'+per,set=new Set(selDe(p,per));if(set.has(s))set.delete(s);else{if(set.size>=p.dias){toast(`Ya tienes los ${p.dias} días. Quita uno para cambiarlo.`);return true}set.add(s)}
   draft[k]={set,dirty:true};renderPlan(p.escala);return true}
  if(d.psave||d.pclr){const pid=d.psave||d.pclr,p=[...periodos.basica,...periodos.jefes].find(x=>x.id===pid);if(!p)return true;const per=personaEd(p.escala,p);
-  if(d.pclr){draft[pid+'|'+per]={set:new Set(),dirty:true}}await guardarEleccion(p.escala,p,per);return true}
+  if(d.pclr){if(!(await confirmar('¿Borrar los días elegidos?',per===yo?'Se quitan todos tus días de este periodo.':`Se quitan todos los días de ${esc(PID[per].n)} en este periodo.`)))return true;draft[pid+'|'+per]={set:new Set(),dirty:true}}await guardarEleccion(p.escala,p,per);return true}
  if(d.pdel){const p=[...periodos.basica,...periodos.jefes].find(x=>x.id===d.pdel);if(!p)return true;const n=elecs[p.escala].filter(x=>x.periodo===p.id).length;
   $('#m2').innerHTML=`<div class="shh"><h3>${esc(p.nombre||NCAT[p.cat])}</h3><button class="x-btn" data-close2 aria-label="Cerrar">×</button></div>
   <p>${n?`Ya han elegido días <b>${n}</b> persona${n>1?'s':''}.`:'Nadie ha elegido días todavía.'} ¿Qué quieres hacer?</p>
@@ -828,7 +835,7 @@ async function clicPlan(t,d){
  if(d.qs){const[es,v]=d.qs.split('|'),f=document.querySelector(`[data-nf="${es}"]`);let ids=v==='all'?MIEMB[es]:v==='none'?[]:ordenCad(subDe(es),anioCad(subDe(es),f.d.value))[+v];
   f.querySelectorAll('input[name=p]').forEach(i=>i.checked=ids.includes(i.value));return true}
  if(d.qsall||d.qsnone){const f=document.querySelector(`[data-sf="${d.qsall||d.qsnone}"]`);f.querySelectorAll('input[name=s]').forEach(i=>i.checked=!!d.qsall);return true}
- if(d.sdel){if(!t.dataset.ok){t.dataset.ok=1;t.textContent='¿Seguro?';return true}try{await deleteDoc(doc(db,'sorteos',d.sdel))}catch(e){fail(e)}return true}
+ if(d.sdel){if(!(await confirmar('¿Borrar este sorteo?','Desaparecerá del historial para todos. No se puede deshacer.')))return true;try{await deleteDoc(doc(db,'sorteos',d.sdel))}catch(e){fail(e)}return true}
  return false}
 document.addEventListener('submit',ev=>{const f=ev.target;if(f.dataset.nf){ev.preventDefault();enviarPeriodo(f.dataset.nf,f)}else if(f.dataset.sf){ev.preventDefault();sortear(f.dataset.sf,f)}});
 document.addEventListener('change',ev=>{if(ev.target.id==='rm-mes')calcResumen()});
@@ -1009,22 +1016,24 @@ document.addEventListener('click',async ev=>{const t=ev.target.closest('button')
   if(hora&&(te==='M'||te==='T')&&hora!==horaDef(id,te))n.hora=hora;if(j){n.juicio=true;if(jt)n.juicioTxt=jt}
   if(!(await aviso72(s,id,n)))return;
   t.disabled=true;if(await guardarTurno(s,id,Object.keys(n).length?n:null)){toast('Guardado');renderEditor();if(!$('#w-lg').classList.contains('hid'))cargarOpcionesLG()}t.disabled=false;return}
- if(t.id==='ed-reset'){if(!(await aviso72(selDia,editP,null)))return;if(await guardarTurno(selDia,editP,null))renderEditor();return}
+ if(t.id==='ed-reset'){if(!(await confirmar('¿Volver a lo previsto?','Se borra lo apuntado ese día y queda como estaba en el cuadrante.','Volver a lo previsto')))return;if(!(await aviso72(selDia,editP,null)))return;if(await guardarTurno(selDia,editP,null))renderEditor();return}
  if(t.id==='nota-save'){const s=selDia,x=$('#nota').value.trim();try{if(x)await setDoc(priv('nota_'+s),{tipo:'nota',fecha:s,texto:x});else await deleteDoc(priv('nota_'+s));toast('Nota guardada')}catch(e){fail(e)}return}
  if(d.ej){const j=juicios.find(x=>x.id===d.ej),f=$('#jf');if(!j)return;editJ=j.id;subJui='nuevo';renderJuicios();fotoNueva=null;
   f.lugar.value=j.lugar||'Sevilla';f.mod.value=j.mod||'Presencial';f.sol.checked=!!j.sol;f.con.checked=!!j.con;f.jur.value=j.jur||'Penal';f.sala.value=j.sala||'';f.fecha.value=j.fecha||'';f.hora.value=j.hora||'';f.citado.value=j.citado||'';f.proc.value=j.proc||'';f.inf.value=j.inf||'';
   $('#jtit').textContent='Editar juicio';$('#jcancel').classList.remove('hid');$('#jprev').classList.add('hid');jform();f.scrollIntoView({behavior:'smooth'});return}
  if(t.id==='jcancel'){resetJ();subJui='lista';renderJuicios();return}
- if(d.bj){if(t.dataset.ok){try{await deleteDoc(priv(d.bj));await deleteDoc(priv('foto_'+d.bj));toast('Juicio borrado')}catch(e){fail(e)}}else{t.dataset.ok=1;t.textContent='¿Seguro? Toca otra vez'}return}
+ if(d.bj){const j=juicios.find(x=>x.id===d.bj);if(!(await confirmar('¿Borrar este juicio?',`${j?.fecha?esc(larga(j.fecha))+' · ':''}${esc(j?.jur||'')} ${esc(j?.sala||'')}. No se puede deshacer.`)))return;try{await deleteDoc(priv(d.bj));await deleteDoc(priv('foto_'+d.bj));toast('Juicio borrado')}catch(e){fail(e)}return}
  if(d.vfoto){const bx=$('#fx-'+d.vfoto);if(bx.innerHTML){bx.innerHTML='';return}bx.textContent='Cargando…';try{const x=await getDoc(priv('foto_'+d.vfoto));bx.innerHTML=x.exists()?`<img src="${esc(x.data().img)}" alt="Foto del juicio">`:'Sin foto'}catch(e){bx.textContent='No se pudo cargar'}return}
- if(d.blg){try{await deleteDoc(doc(db,'lg',d.blg));toast('Borrado');renderLG()}catch(e){fail(e)}return}
- if(d.bp){try{await deleteDoc(doc(db,'basica',d.bp))}catch(e){fail(e)}return}
- if(d.fq){const q=new Set(cfgF.quitar||[]);if(cfgF.extra?.[d.fq]&&!q.has(d.fq)){const ex={...cfgF.extra};delete ex[d.fq];cfgF={...cfgF,extra:ex}}else{q.has(d.fq)?q.delete(d.fq):q.add(d.fq);cfgF={...cfgF,quitar:[...q]}}render();
+ if(d.blg){const o=lgOrig.find(x=>x.docId===d.blg);if(!o)return;
+  if(!(await confirmar('¿Borrar este día de LG?',`${esc(diaCorto(o.fecha))} · ${esc(o.txt)}.${o.n>1?` Te quedarán ${o.n-1} de esa fecha.`:''} No se puede deshacer.`)))return;
+  try{if(o.n>1)await addDoc(collection(db,'lg'),{persona:yo,fecha:o.fecha,n:o.n-1,motivo:o.txt==='Añadido a mano'?'':o.txt,ts:serverTimestamp()});await deleteDoc(doc(db,'lg',d.blg));toast('Día borrado');renderLG()}catch(e){fail(e)}return}
+ if(d.bp){if(!(await confirmar('¿Borrar?','No se puede deshacer.')))return;try{await deleteDoc(doc(db,'basica',d.bp))}catch(e){fail(e)}return}
+ if(d.fq){if(cfgF.extra?.[d.fq]&&!(cfgF.quitar||[]).includes(d.fq)&&!(await confirmar('¿Borrar este festivo?',`${esc(cfgF.extra[d.fq])} (${esc(corta(d.fq))}) dejará de ser festivo.`)))return;const q=new Set(cfgF.quitar||[]);if(cfgF.extra?.[d.fq]&&!q.has(d.fq)){const ex={...cfgF.extra};delete ex[d.fq];cfgF={...cfgF,extra:ex}}else{q.has(d.fq)?q.delete(d.fq):q.add(d.fq);cfgF={...cfgF,quitar:[...q]}}render();
   try{await setDoc(doc(db,'config','festivos'),cfgF)}catch(e){fail(e)}return}
  if(t.id==='notif'){activarAvisos();return}
  if(t.id==='imp-dic'){importarDic(t);return}
  if(t.id==='imp-ene'){importarGuardias(t);return}
- if(d.bjx){const[p,de]=d.bjx.split('|');if(!t.dataset.ok){t.dataset.ok=1;t.textContent='¿Seguro?';return}try{await setDoc(doc(db,'config','bajas'),{lista:(cfgB.lista||[]).filter(x=>!(x.persona===p&&x.desde===de))});toast('Quitada')}catch(e){fail(e)}return}
+ if(d.bjx){const[p,de]=d.bjx.split('|');if(!(await confirmar('¿Quitar esta baja o ausencia?',`${esc(PID[p]?.n||'')} volverá a contar como presente esos días.`,'Quitar')))return;try{await setDoc(doc(db,'config','bajas'),{lista:(cfgB.lista||[]).filter(x=>!(x.persona===p&&x.desde===de))});toast('Quitada')}catch(e){fail(e)}return}
  if(t.id==='plan-save'){const emails={},admins=[];let malo='';
   for(const i of $$('[data-pe]')){const v=i.value.trim().toLowerCase();if(!v)continue;if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(v)){malo=v;break}if(emails[v]){malo=v+' (repetido)';break}emails[v]=i.dataset.pe;if($(`[data-adm="${i.dataset.pe}"]`)?.checked)admins.push(v)}
   if(malo){toast('Correo no válido: '+malo);return}
