@@ -99,7 +99,7 @@ h4{margin:18px 0 4px;font-size:12px;letter-spacing:.06em;color:var(--mute);font-
 .card h3{font-size:17px;font-weight:700}
 .form{display:grid;gap:12px}
 .form label,.fld{display:grid;gap:5px;font-size:14px;font-weight:600}
-input[type=text],input[type=date],input[type=time],input[type=email],input[type=password],select,textarea{width:100%;min-height:46px;padding:9px 12px;font-size:16px;border:1px solid var(--line);border-radius:10px;background:var(--card)}
+input[type=text],input[type=date],input[type=time],input[type=month],input[type=email],input[type=password],select,textarea{width:100%;min-height:46px;padding:9px 12px;font-size:16px;border:1px solid var(--line);border-radius:10px;background:var(--card)}
 textarea{min-height:84px;resize:vertical}
 input:focus-visible,select:focus-visible,textarea:focus-visible,button:focus-visible{outline:2px solid var(--acc);outline-offset:1px}
 .two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
@@ -221,6 +221,19 @@ main{padding-top:10px}
 .avcard{background:#fff6dc;color:#3a2a00;border:1px solid #f5c400;border-radius:18px;padding:12px 16px;margin:0 0 12px}
 .avh{display:flex;justify-content:space-between;align-items:center;gap:10px}.avh .btn{background:#3a2a00;border-color:#3a2a00}
 .avrow{display:flex;justify-content:space-between;gap:10px;padding:8px 0 0;margin-top:8px;border-top:1px solid rgba(58,42,0,.15);font-size:15px}.avrow small{flex:none;opacity:.7}
+.rmh{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:10px}
+.rmmes{border:1px solid var(--line);border-radius:10px;padding:6px 12px;font-size:15px}
+table.rmt th{font-size:11.5px;text-transform:uppercase;letter-spacing:.02em;text-align:center;white-space:normal;min-width:5.5em}
+table.rmt td{text-align:center;font-size:16px;font-weight:700}table.rmt td:first-child{text-align:left;font-size:14px}
+table.rmt td.rtot{background:var(--today);color:var(--acc)}
+.rmlist{display:none}
+@media(max-width:700px){.rmwide{display:none}.rmlist{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+ .rmlist div{display:flex;justify-content:space-between;align-items:center;padding:10px 12px;border-radius:12px;background:var(--soft);font-size:14px;font-weight:600}
+ .rmlist b{font-size:20px}.rmlist .rtot{grid-column:1/-1;background:var(--acc);color:#fff}}
+@media print{.rmlist{display:none!important}.rmwide{display:block!important}}
+.rmdef{margin-top:12px;font-size:14px}.rmdef p{margin:4px 0}
+@media print{header,nav.tabs,.noprint,#pendPer,#misAvisos,#st,.toast,.legend,#ov,#ov2{display:none!important}
+ body,.shell{background:#fff!important}main{padding:0}.card{box-shadow:none;border:1px solid #999}details.todos{display:block}details.todos>*{display:block}}
 /* subpestañas y periodos */
 details.todos{margin-top:10px}details.todos summary{cursor:pointer;font-weight:700;color:var(--acc);min-height:40px;display:flex;align-items:center}
 .pref-t{margin:12px 0 0;font-size:15px}
@@ -316,10 +329,17 @@ b.win{color:var(--acc)}
 </section>
 
 <section id="t-estad" hidden>
+  <div class="subtabs noprint" id="sub-estad"></div>
+  <div id="est-func">
   <div class="ytabs" id="ytabs" role="tablist"></div>
   <p class="note" id="snote"></p>
   <div class="scroll tblwrap"><table id="stab"></table></div>
   <div class="card" style="margin-top:14px"><p class="note" style="margin:0">Solo cuentan los días ya trabajados (hasta ayer). <b>M</b> mañana · <b>T</b> tarde · <b>VT</b> viernes tarde · <b>J</b> juicio · <b>CH</b> compensación (LG) · <b>AP</b> asuntos propios · <b>V</b> vacaciones · <b>B</b> baja · <b>I</b> inasistencia · <b>O</b> otros · <b>SS</b> Semana Santa · <b>Nav</b> Navidad · <b>Cur</b> curso · <b>Op</b> operación · <b>Fest.</b> fin de semana o festivo trabajado · <b>Vísp.</b> tarde antes de festivo.</p></div>
+  </div>
+  <div id="est-mes" class="hid">
+    <div class="card noprint"><div class="acts" style="align-items:end"><label class="fld" style="min-width:12em">Mes<input type="month" id="rm-mes"></label><button class="btn sec" id="rm-csv">Descargar Excel</button><button class="btn sec" id="rm-print">Imprimir o PDF</button></div></div>
+    <div id="rm-out"></div>
+  </div>
 </section>
 
 <section id="t-basica" hidden>
@@ -493,7 +513,7 @@ function tabsHTML(){const t=[['cuadrante','Cuadrante'],['juicios','Juicios'],['e
  for(const s of $$('main>section'))s.hidden=s.id!=='t-'+tab}
 function render(){if(!yo)return;tabsHTML();renderPendientes();renderAvisos();
  $('#me').innerHTML=`<b>${esc(PID[yo].n)}</b><span>${esc(PID[yo].cargo)}</span><span>${esc(email)}</span>`;
- if(tab==='cuadrante')renderCal();if(tab==='juicios')renderJuicios();if(tab==='estad'&&!statsShown){statsShown=true;calcStats()}if(tab==='basica')renderBasica();if(tab==='jefes')renderJefes();if(tab==='plantilla')renderPlantilla();if(tab==='lg')renderLG();
+ if(tab==='cuadrante')renderCal();if(tab==='juicios')renderJuicios();if(tab==='estad')renderEstad();if(tab==='basica')renderBasica();if(tab==='jefes')renderJefes();if(tab==='plantilla')renderPlantilla();if(tab==='lg')renderLG();
  if(selDia)renderInfo()}
 
 /* ---------- cuadrante ---------- */
@@ -634,6 +654,35 @@ async function cargarOpcionesLG(){const sel=$('#ed-lg');if(!sel)return;const id=
   sel.innerHTML=ops.length?'<option value="">Elige el día…</option>'+ops.map(o=>`<option value="${esc(o.key)}"${o.key===act?' selected':''}>${esc(diaCorto(o.fecha))} · ${esc(o.txt)} (${o.key===act?'este':o.resto+' disp.'})</option>`).join(''):'<option value="">No hay días de LG pendientes</option>'}
  catch(e){sel.innerHTML='<option value="">No se pudo cargar</option>'}}
 
+/* ---------- resumen del mes (jefes y administradores) ---------- */
+let subE='func';
+const RCOL=[['V','Vacaciones',['Vac']],['E','Días enfermedad',['B','In']],['AP','Asuntos particulares',['Ap']],['PE','Permisos especiales',['Op']],['SS','Semana Santa',['SS']],['NAV','Navidad',['Nav']],['O','Otros',['OT','Cur']],['CH','CH / LG',['LG']]];
+function renderEstad(){if(!esAdmin())subE='func';
+ $('#sub-estad').innerHTML=esAdmin()?[['func','Por funcionario'],['mes','Resumen mes']].map(([k,n])=>`<button data-sube="${k}" class="${k===subE?'on':''}">${n}</button>`).join(''):'';
+ $('#est-func').classList.toggle('hid',subE!=='func');$('#est-mes').classList.toggle('hid',subE!=='mes');
+ if(subE==='func'&&!statsShown){statsShown=true;calcStats()}
+ if(subE==='mes'){const m=$('#rm-mes');if(!m.value){const h=new Date();m.value=h.getFullYear()+'-'+pad(h.getMonth()+1)}calcResumen()}}
+let rmTok=0,rmDatos=null;
+async function calcResumen(){const v=$('#rm-mes').value;if(!v)return;const[y,mo]=v.split('-').map(Number),tok=++rmTok,a=iso(new Date(y,mo-1,1)),b=iso(new Date(y,mo,0)),out=$('#rm-out');
+ out.innerHTML='<p class="note">Calculando…</p>';const st={};
+ try{const sn=await getDocs(query(collection(db,'turnos'),where('fecha','>=',a),where('fecha','<=',iso(add(parse(b),2)))));sn.docs.forEach(d=>{const x=d.data();st[x.fecha+'|'+x.persona]=x})}catch(e){out.innerHTML='<p class="note">No se pudieron leer los datos.</p>';return}
+ if(tok!==rmTok)return;
+ const map={};for(const[k,,cs]of RCOL)for(const c of cs)map[c]=k;
+ const tot=Object.fromEntries(RCOL.map(c=>[c[0],0])),porP=Object.fromEntries(P.map(p=>[p.id,Object.fromEntries(RCOL.map(c=>[c[0],0]))]));
+ for(let d=parse(a);iso(d)<=b;d=add(d,1)){const s=iso(d);if(!laborable(s))continue;for(const p of P){const e=ef(s,p.id,st);if(e.tipo==='L'&&map[e.codigo]){tot[map[e.codigo]]++;porP[p.id][map[e.codigo]]++}}}
+ const total=Object.values(tot).reduce((x,y)=>x+y,0),hoy=iso(new Date()),nombreMes=mesT(mo-1).toUpperCase();
+ rmDatos={y,mo,tot,porP,total};
+ out.innerHTML=`<div class="card rm"><div class="rmh"><h3 style="margin:0">Estadística · días de ausencia</h3><div class="rmmes">MES: <b>${nombreMes}</b> ${y}</div></div>
+ <div class="rmlist">${RCOL.map(c=>`<div><span>${c[1]}</span><b>${tot[c[0]]}</b></div>`).join('')}<div class="rtot"><span>Total</span><b>${total}</b></div></div>
+ <div class="scroll rmwide"><table class="rmt"><thead><tr><th></th>${RCOL.map(c=>`<th>${c[1]}</th>`).join('')}<th>Total</th></tr></thead><tbody><tr><td>Número total de días</td>${RCOL.map(c=>`<td>${tot[c[0]]}</td>`).join('')}<td class="rtot">${total}</td></tr></tbody></table></div>
+ <div class="rmdef"><p><b>Días enfermedad:</b> bajas (B) e inasistencias (In).</p><p><b>Permisos especiales:</b> licencias por operación u operación familiar (Op).</p><p><b>Otros:</b> cursos (Cur) y otros (OT).</p><p><b>CH / LG:</b> compensación horaria y libres por guardia.</p>
+ <p class="note">Suma de todos los funcionarios, contando solo días laborables.${b>=hoy?' Incluye días de este mes que aún no han pasado, según lo apuntado hasta ahora.':''}${b<'2026-12-01'?' Antes de diciembre de 2026 los datos están en vuestra hoja de cálculo, no en la app.':''}</p></div>
+ <details class="todos"><summary>Detalle por funcionario</summary><div class="scroll"><table class="rmt"><thead><tr><th>Funcionario</th>${RCOL.map(c=>`<th>${c[1]}</th>`).join('')}<th>Total</th></tr></thead><tbody>${P.map(p=>{const r=porP[p.id],t=Object.values(r).reduce((x,y)=>x+y,0);return`<tr><td>${esc(p.n)}</td>${RCOL.map(c=>`<td class="${r[c[0]]?'':'z'}">${r[c[0]]}</td>`).join('')}<td class="${t?'':'z'}">${t}</td></tr>`}).join('')}</tbody></table></div></details></div>`}
+function descargarResumen(){if(!rmDatos)return;const{y,mo,tot,porP,total}=rmDatos,sep=';',q=x=>`"${String(x).replace(/"/g,'""')}"`;
+ const filas=[[`Estadística días de ausencia · ${mesT(mo-1)} ${y}`],[],['',...RCOL.map(c=>c[1]),'Total'],['Número total de días',...RCOL.map(c=>tot[c[0]]),total],[],['Detalle por funcionario'],['Funcionario',...RCOL.map(c=>c[1]),'Total'],...P.map(p=>{const r=porP[p.id];return[p.n,...RCOL.map(c=>r[c[0]]),Object.values(r).reduce((a,b)=>a+b,0)]})];
+ const csv='\ufeff'+filas.map(f=>f.map(q).join(sep)).join('\r\n'),url=URL.createObjectURL(new Blob([csv],{type:'text/csv;charset=utf-8'})),a=document.createElement('a');
+ a.href=url;a.download=`resumen-${y}-${pad(mo)}.csv`;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),2000)}
+
 /* ---------- básica ---------- */
 function renderBasica(){renderPlan('basica');return;
  $('#plist').innerHTML=prefs.length?[...prefs].sort((a,b)=>a.per.localeCompare(b.per)||ms(b.ts)-ms(a.ts)).map(p=>`<div class="it"><div class="t">${esc(p.per)}<small>${esc(p.cuando||'')}</small></div><div><p><b>${esc(PID[p.autor]?.n||'')}</b>: ${esc(p.txt)}</p>${p.autor===yo?`<button class="btn dan sm" data-bp="${p.id}">Borrar</button>`:''}</div></div>`).join(''):'<div class="empty">Sin preferencias todavía.</div>'}
@@ -742,6 +791,9 @@ async function enviarPeriodo(es,form){const d=form.d.value,h=form.h.value,k=+for
  try{await setDoc(doc(db,'periodos',id),x);toast(editPer[es]?'Periodo actualizado':'Periodo creado');editPer[es]=null;form.reset();$('#nft-'+es).textContent='Nuevo periodo';$('#nfb-'+es).textContent='Crear periodo';form.querySelector('[data-nfc]').classList.add('hid');form.querySelectorAll('input[name=p]').forEach(i=>i.checked=true)}catch(e){fail(e)}btn.disabled=false}
 async function clicPlan(t,d){
  if(d.ir){const[es,cat]=d.ir.split('|');if(es==='basica')subB=cat;else subJ=cat;tab=es;statsShown=false;render();scrollTo({top:0,behavior:'smooth'});return true}
+ if(d.sube){subE=d.sube;renderEstad();return true}
+ if(t.id==='rm-csv'){descargarResumen();return true}
+ if(t.id==='rm-print'){window.print();return true}
  if(d.sub){const[es,k]=d.sub.split('|');if(es==='basica')subB=k;else subJ=k;renderPlan(es);return true}
  if(d.md){const[pid,s]=d.md.split('|'),p=[...periodos.basica,...periodos.jefes].find(x=>x.id===pid);if(!p)return true;const per=personaEd(p.escala,p);if(!per||(per!==yo&&!esAdmin()))return true;
   const k=pid+'|'+per,set=new Set(selDe(p,per));if(set.has(s))set.delete(s);else{if(set.size>=p.dias){toast(`Ya tienes los ${p.dias} días. Quita uno para cambiarlo.`);return true}set.add(s)}
@@ -767,6 +819,7 @@ async function clicPlan(t,d){
  if(d.sdel){if(!t.dataset.ok){t.dataset.ok=1;t.textContent='¿Seguro?';return true}try{await deleteDoc(doc(db,'sorteos',d.sdel))}catch(e){fail(e)}return true}
  return false}
 document.addEventListener('submit',ev=>{const f=ev.target;if(f.dataset.nf){ev.preventDefault();enviarPeriodo(f.dataset.nf,f)}else if(f.dataset.sf){ev.preventDefault();sortear(f.dataset.sf,f)}});
+document.addEventListener('change',ev=>{if(ev.target.id==='rm-mes')calcResumen()});
 document.addEventListener('input',ev=>{const t=ev.target;if(t.dataset?.pnota)notaDraft[t.dataset.pnota]=t.value});
 document.addEventListener('toggle',ev=>{const t=ev.target;if(t.dataset?.cad)cadAbierta[t.dataset.cad]=t.open},true);
 document.addEventListener('change',ev=>{const t=ev.target;if(t.dataset?.pper){edPer[t.dataset.pper]=t.value;const p=[...periodos.basica,...periodos.jefes].find(x=>x.id===t.dataset.pper);if(p)renderPlan(p.escala)}});
@@ -913,7 +966,7 @@ document.addEventListener('click',async ev=>{const t=ev.target.closest('button')
  if(d.amodo){pantallaLogin(d.amodo);return}
  if('salir' in d||t.id==='salir'){await signOut(auth);location.reload();return}
  if(d.sy){statY=d.sy;calcStats();return}
- if(d.tab){tab=d.tab;statsShown=false;try{localStorage.setItem('cq-tab',tab)}catch(e){}render();return}
+ if(d.tab){tab=d.tab;statsShown=false;if(d.tab!=='estad')subE='func';try{localStorage.setItem('cq-tab',tab)}catch(e){}render();return}
  if(d.dia){abrirDia(d.dia);return}
  if('close' in d){cerrar();return}
  if('close2' in d){$('#ov2').classList.remove('on');return}
