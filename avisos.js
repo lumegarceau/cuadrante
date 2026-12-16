@@ -11,13 +11,39 @@ const fecha = s => { const [, m, d] = s.split('-').map(Number); return `${d} ${M
 const [owner, repo] = (process.env.GITHUB_REPOSITORY || '/').split('/');
 const URL_APP = process.env.APP_URL || `https://${owner.toLowerCase()}.github.io/${repo}/`;
 
+// Avisos entre compañeros: se mandan a las personas de 'para' que tengan los avisos activados.
+async function avisosCompaneros(est) {
+  const snap = await db.collection('avisos').where('ts', '>', est.ultimoAviso).orderBy('ts').get();
+  if (snap.empty) { console.log('Sin avisos nuevos entre compañeros'); return; }
+  for (const d of snap.docs) {
+    const a = d.data(), para = (a.para || []).slice(0, 30);
+    if (!para.length) continue;
+    const us = await db.collection('usuarios').where('persona', 'in', para).get();
+    for (const u of us.docs) {
+      const tokens = u.data().tokens || [];
+      if (!tokens.length) continue;
+      const r = await admin.messaging().sendEachForMulticast({
+        tokens,
+        webpush: { notification: { title: 'Cuadrante', body: a.texto, icon: URL_APP + 'icon-192.png', tag: 'aviso-' + d.id }, fcmOptions: { link: URL_APP } }
+      });
+      const malos = new Set();
+      r.responses.forEach((x, i) => { if (!x.success && ['messaging/registration-token-not-registered', 'messaging/invalid-registration-token', 'messaging/invalid-argument'].includes(x.error.code)) malos.add(tokens[i]); });
+      if (malos.size) await u.ref.update({ tokens: tokens.filter(t => !malos.has(t)) });
+      console.log(`Aviso a ${u.data().persona}: ${r.successCount} enviados`);
+    }
+    est.ultimoAviso = a.ts;
+  }
+}
+
 (async () => {
   const estRef = db.doc('config/avisos');
   const est = (await estRef.get()).data() || {};
   const desde = est.ultimo || admin.firestore.Timestamp.fromMillis(Date.now() - 10 * 60 * 1000);
 
+  const nuevoEst = { ultimo: desde, ultimoAviso: est.ultimoAviso || desde };
+  await avisosCompaneros(nuevoEst);
   const snap = await db.collection('cambios').where('ts', '>', desde).orderBy('ts').get();
-  if (snap.empty) { if (!est.ultimo) await estRef.set({ ultimo: desde }); console.log('Sin cambios nuevos'); return; }
+  if (snap.empty) { await estRef.set(nuevoEst); console.log('Sin cambios nuevos'); return; }
   const cambios = snap.docs.map(d => d.data());
 
   const jefes = await db.collection('usuarios').where('persona', 'in', ['cobos', 'antonio', 'gonzalo']).get();
@@ -42,5 +68,6 @@ const URL_APP = process.env.APP_URL || `https://${owner.toLowerCase()}.github.io
     }
     if (malos.size) await u.ref.update({ tokens: p.tokens.filter(t => !malos.has(t)) });
   }
-  await estRef.set({ ultimo: snap.docs[snap.docs.length - 1].data().ts });
+  nuevoEst.ultimo = snap.docs[snap.docs.length - 1].data().ts;
+  await estRef.set(nuevoEst);
 })().catch(e => { console.error(e); process.exit(1); });
