@@ -236,6 +236,10 @@ table.rmt td.rtot{background:var(--today);color:var(--acc)}
  body,.shell{background:#fff!important}main{padding:0}.card{box-shadow:none;border:1px solid #999}details.todos{display:block}details.todos>*{display:block}}
 .jit .jfal{display:inline-block;margin-top:6px;font-size:11.5px;font-weight:700;padding:2px 8px;border-radius:10px;background:var(--today);color:var(--acc)}
 .jit.pas{opacity:.7}details.card summary{margin:0}
+.wx{display:inline-flex;align-items:center;gap:6px;margin:6px 0 2px!important;padding:4px 10px;border-radius:10px;font-size:13.5px;font-weight:700}
+.wx svg{width:15px;height:15px;flex:none}
+.wx.no{background:#fde9e7;color:#b42318}.wx.pend{background:#fff3d6;color:#8a5300}.wx.ok{background:#e3f4ea;color:#18794e}
+.wxin{background:#eef4ff;border-color:#c9dbff}.wxrow+.wxrow{border-top:1px solid #c9dbff;margin-top:10px;padding-top:10px}.wxrow p{margin:2px 0}.wxrow .acts{margin-top:8px}
 /* subpestañas y periodos */
 details.todos{margin-top:10px}details.todos summary{cursor:pointer;font-weight:700;color:var(--acc);min-height:40px;display:flex;align-items:center}
 .pref-t{margin:12px 0 0;font-size:15px}
@@ -447,7 +451,7 @@ let cfgF={extra:{},quitar:[]},cfgC={over:{}},cfgB={lista:[]};
 const notas={};let juicios=[],cambios=[],prefs=[],perfil={modo:'ambos'},nuevos=0;
 let tab='cuadrante';try{tab=localStorage.getItem('cq-tab')||'cuadrante'}catch(e){}
 let cur=new Date();cur=new Date(cur.getFullYear(),cur.getMonth(),1);
-let misAvisos=[],subJui='lista',unsubMes=null,selDia=null,editP=null,editJ=null,fotoNueva=null,statsShown=false;
+let misAvisos=[],webexMias=[],subJui='lista',unsubMes=null,selDia=null,editP=null,editJ=null,fotoNueva=null,statsShown=false;
 const JEFES=['cobos','antonio','gonzalo'];
 const esJefe=()=>JEFES.includes(yo), esBas=()=>yo&&PID[yo].r==='basica';
 const esAdmin=()=>esJefe()||!!plantilla?.admins?.includes(email);
@@ -587,17 +591,39 @@ async function guardarTurno(s,id,nuevo){const k=s+'|'+id,antes=describe(ef(s,id)
 function jform(){const f=$('#jf'),fu=f.lugar.value==='Fuera',web=fu&&f.mod.value==='WebEx';
  $('#w-mod').classList.toggle('hid',!fu);$('#w-web').classList.toggle('hid',!web);
  $('#l-sala').textContent=f.jur.value==='Penal'?'Juzgado de lo Penal (nº)':'Sección de la Audiencia'}
+/* ---------- WebEx: avisos y compañero citado ---------- */
+const wxDe=j=>webexMias.filter(w=>w.fecha===j.fecha&&((w.proc&&j.proc&&w.proc===j.proc)||(w.inf&&j.inf&&w.inf===j.inf)||(w.hora&&j.hora&&w.hora===j.hora)));
+function estadoWx(j){const m=wxDe(j),mc=m.find(w=>w.estado==='concedida'),ms_=m.find(w=>w.estado==='solicitada');
+ const aplica=(j.lugar==='Fuera'&&j.mod==='WebEx')||m.length>0;if(!aplica)return null;
+ if(j.con)return{k:'ok',t:'WebEx concedida'};if(mc)return{k:'ok',t:`WebEx concedida (solicitud de ${PID[mc.por]?.n||''})`};
+ if(j.sol)return{k:'pend',t:'WebEx solicitada, pendiente de conceder'};if(ms_)return{k:'pend',t:`WebEx solicitada por ${PID[ms_.por]?.n||''}, pendiente de conceder`};
+ return{k:'no',t:'WebEx sin solicitar'}}
+const ICOWX={no:'<svg viewBox="0 0 16 16"><path d="M8 1.5 15 14H1z" fill="currentColor"/><path d="M8 6v3.6M8 11.3v.5" stroke="#fff" stroke-width="1.6" stroke-linecap="round"/></svg>',
+ pend:'<svg viewBox="0 0 16 16"><circle cx="8" cy="8" r="6.5" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M8 4.5V8l2.4 1.6" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>',
+ ok:'<svg viewBox="0 0 16 16"><circle cx="8" cy="8" r="6.5" fill="currentColor"/><path d="M5 8.2l2 2 4-4.2" fill="none" stroke="#fff" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>'};
+function preguntar(titulo,texto,si='Sí',no='No'){return new Promise(ok=>{$('#m2').innerHTML=`<div class="aviso72"><h3>${esc(titulo)}</h3><p>${texto}</p><div class="acts" style="justify-content:center"><button class="btn sec" id="pqno">${esc(no)}</button><button class="btn" id="pqsi">${esc(si)}</button></div></div>`;$('#ov2').classList.add('on');
+ const fin=v=>{$('#ov2').classList.remove('on');ok(v)};$('#pqsi').onclick=()=>fin(true);$('#pqno').onclick=()=>fin(false)})}
+async function webexCompanero(j,id,viejo){if(!(j.lugar==='Fuera'&&j.mod==='WebEx'&&(j.sol||j.con)&&j.citado))return;
+ if(viejo&&viejo.sol===j.sol&&viejo.con===j.con&&viejo.citado===j.citado&&viejo.fecha===j.fecha)return;
+ const n=PID[j.citado]?.n||'',d=parse(j.fecha||iso(new Date()));
+ const si=await preguntar(j.con?`¿También concedida para ${n}?`:`¿También solicitada para ${n}?`,j.con?`¿La WebEx de este juicio también está <b>concedida</b> para <b>${esc(n)}</b>?`:`¿Has solicitado la WebEx de este juicio también para <b>${esc(n)}</b>?`);
+ if(!si)return;
+ try{await setDoc(doc(db,'webex',id+'_'+j.citado),{para:j.citado,por:yo,fecha:j.fecha,hora:j.hora,jur:j.jur,sala:j.sala,proc:j.proc,inf:j.inf,estado:j.con?'concedida':'solicitada',ts:serverTimestamp()});
+  if(j.fecha)await addDoc(collection(db,'avisos'),{para:[j.citado],texto:`${PID[yo].n} ${j.con?'tiene concedida':'ha solicitado'} la WebEx también para ti: juicio del ${d.getDate()} de ${MES[d.getMonth()].toLowerCase()}${j.hora?' a las '+j.hora:''}.`,fecha:j.fecha,persona:j.citado,por:yo,ts:serverTimestamp()});
+  toast(`Marcado también para ${n}`)}catch(e){fail(e)}}
 function renderJuicios(){const sel=$('#jcit'),v=sel.value;sel.innerHTML='<option value="">Nadie más</option>'+P.filter(p=>p.id!==yo).map(p=>`<option value="${p.id}">${esc(p.n)}</option>`).join('');sel.value=v;jform();
  const hoy=iso(new Date()),fut=juicios.filter(j=>!j.fecha||j.fecha>=hoy).sort((a,b)=>(a.fecha||'9').localeCompare(b.fecha||'9')||(a.hora||'').localeCompare(b.hora||'')),pas=juicios.filter(j=>j.fecha&&j.fecha<hoy).sort((a,b)=>b.fecha.localeCompare(a.fecha));
- $('#sub-jui').innerHTML=[['lista',`Mis juicios${fut.length?` (${fut.length})`:''}`],['nuevo',editJ?'Editar juicio':'Nuevo juicio']].map(([k,n])=>`<button data-subj="${k}" class="${k===subJui?'on':''}">${n}</button>`).join('');
+ $('#sub-jui').innerHTML=[['lista',`Mis juicios${fut.length?` (${fut.length})`:''}${fut.some(j=>{const w=estadoWx(j);return w&&w.k!=='ok'})?' ⚠️':''}`],['nuevo',editJ?'Editar juicio':'Nuevo juicio']].map(([k,n])=>`<button data-subj="${k}" class="${k===subJui?'on':''}">${n}</button>`).join('');
  $('#jlistwrap').classList.toggle('hid',subJui!=='lista');$('#jformwrap').classList.toggle('hid',subJui!=='nuevo');
  const falta=f=>{const n=Math.round((utc(f)-utc(hoy))/864e5);return n===0?'Hoy':n===1?'Mañana':`En ${n} días`};
- const item=(j,pasado)=>{const lug=j.lugar==='Fuera'?'Fuera · '+j.mod+(j.mod==='WebEx'?` (${j.sol?'solicitada':'sin solicitar'}${j.con?', concedida':''})`:''):'Sevilla';
+ const item=(j,pasado)=>{const lug=j.lugar==='Fuera'?'Fuera · '+(j.mod||'Presencial'):'Sevilla',wx=estadoWx(j);
   return`<div class="it jit${pasado?' pas':''}"><div class="t">${j.fecha?esc(DIA[parse(j.fecha).getDay()].slice(0,3)+' '+corta(j.fecha)):'Sin fecha'}<small>${esc(j.hora||'')}</small>${!pasado&&j.fecha?`<span class="jfal">${falta(j.fecha)}</span>`:''}</div><div>
-  <p><b>${esc(j.jur)}${j.sala?' · '+esc(j.sala):''}</b> — ${esc(lug)}</p>
+  <p><b>${esc(j.jur)}${j.sala?' · '+esc(j.sala):''}</b> — ${esc(lug)}</p>${wx&&!(pasado&&wx.k==='ok')?`<p class="wx ${wx.k}">${ICOWX[wx.k]}${esc(wx.t)}</p>`:''}
   ${j.proc?`<p>Procedimiento: ${esc(j.proc)}</p>`:''}${j.inf?`<p>Informe nº ${esc(j.inf)}</p>`:''}${j.citado?`<p>También citado: ${esc(PID[j.citado]?.n)}</p>`:''}
   <div id="fx-${j.id}"></div><div class="acts" style="margin-top:6px">${j.foto?`<button class="btn sec sm" data-vfoto="${j.id}">Ver foto</button>`:''}<button class="btn sec sm" data-ej="${j.id}">Editar</button><button class="btn dan sm" data-bj="${j.id}">Borrar</button></div></div></div>`};
- $('#jlist').innerHTML=(fut.length?`<div class="card list">${fut.map(j=>item(j,false)).join('')}</div>`:`<div class="card"><p class="empty" style="margin:0">No tienes juicios pendientes.</p><button class="btn" data-subj="nuevo" style="margin-top:10px">Apuntar un juicio</button></div>`)
+ const sueltas=webexMias.filter(w=>w.fecha>=hoy&&!juicios.some(j=>wxDe(j).includes(w)));
+ const cab=sueltas.length?`<div class="card wxin">${sueltas.map(w=>`<div class="wxrow"><p><b>${esc(PID[w.por]?.n||'')}</b> ${w.estado==='concedida'?'tiene <b>concedida</b>':'ha <b>solicitado</b>'} la WebEx también para ti:</p><p>${esc(DIA[parse(w.fecha).getDay()].slice(0,3)+' '+corta(w.fecha))}${w.hora?' · '+esc(w.hora):''} · ${esc(w.jur||'')} ${esc(w.sala||'')}${w.proc?' · Proc. '+esc(w.proc):''}</p><div class="acts"><button class="btn sm" data-wxadd="${w.id}">Añadir a mis juicios</button><button class="btn sec sm" data-wxdel="${w.id}">Descartar</button></div></div>`).join('')}</div>`:'';
+ $('#jlist').innerHTML=cab+(fut.length?`<div class="card list">${fut.map(j=>item(j,false)).join('')}</div>`:`<div class="card"><p class="empty" style="margin:0">No tienes juicios pendientes.</p><button class="btn" data-subj="nuevo" style="margin-top:10px">Apuntar un juicio</button></div>`)
   +(pas.length?`<details class="todos card"><summary>Juicios pasados (${pas.length})</summary><div class="list">${pas.map(j=>item(j,true)).join('')}</div></details>`:'')}
 function resetJ(){editJ=null;fotoNueva=null;$('#jf').reset();$('#jprev').classList.add('hid');$('#jtit').textContent='Nuevo juicio';$('#jcancel').classList.add('hid');jform()}
 function comprimir(file){return new Promise((ok,ko)=>{const img=new Image(),u=URL.createObjectURL(file);img.onload=()=>{const k=Math.min(1,1200/Math.max(img.naturalWidth,img.naturalHeight)),c=document.createElement('canvas');c.width=Math.round(img.naturalWidth*k);c.height=Math.round(img.naturalHeight*k);c.getContext('2d').drawImage(img,0,0,c.width,c.height);let q=.75,d=c.toDataURL('image/jpeg',q);while(d.length>700000&&q>.3){q-=.1;d=c.toDataURL('image/jpeg',q)}URL.revokeObjectURL(u);ok(d)};img.onerror=ko;img.src=u})}
@@ -810,6 +836,9 @@ async function enviarPeriodo(es,form){const d=form.d.value,h=form.h.value,k=+for
  try{await setDoc(doc(db,'periodos',id),x);toast(editPer[es]?'Periodo actualizado':'Periodo creado');editPer[es]=null;form.reset();$('#nft-'+es).textContent='Nuevo periodo';$('#nfb-'+es).textContent='Crear periodo';form.querySelector('[data-nfc]').classList.add('hid');form.querySelectorAll('input[name=p]').forEach(i=>i.checked=true)}catch(e){fail(e)}btn.disabled=false}
 async function clicPlan(t,d){
  if(d.ir){const[es,cat]=d.ir.split('|');if(es==='basica')subB=cat;else subJ=cat;tab=es;statsShown=false;render();scrollTo({top:0,behavior:'smooth'});return true}
+ if(d.wxadd){const w=webexMias.find(x=>x.id===d.wxadd),f=$('#jf');if(!w)return true;resetJ();subJui='nuevo';renderJuicios();
+  f.lugar.value='Fuera';f.mod.value='WebEx';f.sol.checked=true;f.con.checked=w.estado==='concedida';f.jur.value=w.jur||'Penal';f.sala.value=w.sala||'';f.fecha.value=w.fecha||'';f.hora.value=w.hora||'';f.citado.value=w.por||'';f.proc.value=w.proc||'';f.inf.value=w.inf||'';jform();f.scrollIntoView({behavior:'smooth'});return true}
+ if(d.wxdel){if(!(await confirmar('¿Descartar este aviso?','Dejará de aparecer en tus juicios.','Descartar')))return true;try{await deleteDoc(doc(db,'webex',d.wxdel))}catch(e){fail(e)}return true}
  if(d.subj){subJui=d.subj;renderJuicios();return true}
  if(d.sube){subE=d.sube;renderEstad();return true}
  if(t.id==='rm-csv'){descargarResumen();return true}
@@ -948,6 +977,7 @@ async function arrancar(){if(iniciado)return;iniciado=true;$('#auth').hidden=tru
  subs.push(onSnapshot(query(collection(db,'avisos'),where('para','array-contains',yo)),sn=>{misAvisos=sn.docs.map(d=>({id:d.id,...d.data({serverTimestamps:'estimate'})})).sort((a,b)=>ms(b.ts)-ms(a.ts));
   if(primero){primero=false}else for(const ch of sn.docChanges()){const a=ch.doc.data({serverTimestamps:'estimate'});if(ch.type==='added'&&ms(a.ts)>t0)toast(a.texto)}
   renderAvisos()},()=>{}))}
+ subs.push(onSnapshot(query(collection(db,'webex'),where('para','==',yo)),sn=>{webexMias=sn.docs.map(d=>({id:d.id,...d.data()}));if(tab==='juicios')renderJuicios()},()=>{}));
  subs.push(onSnapshot(doc(db,'config','bajas'),d=>{cfgB={lista:[],...(d.data()||{})};render()},()=>{}));
  const pc=collection(db,'usuarios',me.uid,'privado');
  subs.push(onSnapshot(query(pc,where('tipo','==','nota')),sn=>{for(const k in notas)delete notas[k];sn.docs.forEach(d=>{const x=d.data();notas[x.fecha]=x.texto});if(tab==='cuadrante')renderCal()},()=>{}));
@@ -1073,6 +1103,7 @@ $('#jf').addEventListener('submit',async ev=>{ev.preventDefault();
  try{if(fotoNueva)await setDoc(priv('foto_'+id),{tipo:'foto',img:fotoNueva});await setDoc(priv(id),j);
   if(viejo&&viejo.fecha&&(viejo.fecha!==j.fecha||!f.marcar.checked))await quitarJuicioTurno(viejo,id);
   if(f.marcar.checked&&j.fecha)await ponerJuicioTurno(j,id);
+  await webexCompanero(j,id,viejo);
   toast('Juicio guardado');resetJ();subJui='lista';renderJuicios()}catch(e){fail(e)}btn.disabled=false});
 $('#bjf').addEventListener('submit',async ev=>{ev.preventDefault();const f=ev.target;if(!f.d.value)return;if(f.h.value&&f.h.value<f.d.value){toast('La fecha de fin es anterior a la de inicio.');return}
  const x={persona:f.p.value,codigo:f.c.value,desde:f.d.value,hasta:f.h.value||''};
