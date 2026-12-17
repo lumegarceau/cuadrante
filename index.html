@@ -479,7 +479,8 @@ const horaDef=(id,t)=>t==='M'?(id==='julian'?'06:30':'08:00'):t==='T'?(T1430.has
 function base(s,id,st){if(!laborable(s))return'-';if(PID[id].r!=='basica')return'M';const d=parse(s),w=d.getDay();
  if(w===5)return[1,2].some(k=>st[iso(add(d,k))+'|'+id]?.tipo==='G')?'T':'M';return(TARDES[w]||[]).includes(id)?'T':'M'}
 const enBaja=(s,id)=>(cfgB.lista||[]).find(x=>x.persona===id&&x.desde<=s&&(!x.hasta||s<=x.hasta));
-function ef(s,id,st=T){const o=st[s+'|'+id]||{},b=base(s,id,st),bj=!o.tipo&&laborable(s)?enBaja(s,id):null,tipo=o.tipo||(bj?'L':b);return{tipo,base:b,codigo:o.codigo||(bj?bj.codigo:''),baja:!!bj,hora:(tipo==='M'||tipo==='T')?(o.hora||horaDef(id,tipo)):'',juicio:!!o.juicio,juicioTxt:o.juicioTxt||'',explicit:!!st[s+'|'+id]}}
+function ef(s,id,st=T){const o=st[s+'|'+id]||{},b=base(s,id,st),bj=!o.tipo&&laborable(s)?enBaja(s,id):null,tipo=o.tipo||(bj?'L':b);return{tipo,base:b,codigo:o.codigo||(bj?bj.codigo:''),baja:!!bj,hora:(tipo==='M'||tipo==='T')?(o.hora||horaDef(id,tipo)):'',juicio:!!o.juicio,juicioTxt:o.juicioTxt||'',jlista:listaJ(o),explicit:!!st[s+'|'+id]}}
+function listaJ(o){const l=(o.juicios||[]).map(x=>x.txt||'Juicio');if(o.juicioTxt&&!l.includes(o.juicioTxt))l.push(o.juicioTxt);if(o.juicio&&!l.length)l.push('');return l.sort()}
 const nombreTipo={M:'Mañana',T:'Tarde',L:'Libre',G:'Trabaja','-':'No trabaja'};
 function describe(e){let t=e.tipo==='L'?'Libre ('+e.codigo+')':nombreTipo[e.tipo]+(e.hora?' '+e.hora:'');if(e.juicio)t+=' · juicio';return t}
 function dia(s,st=T){const r={M:[],T:[],G:[],L:[],J:[],H:[],w:[],cob:null},lab=laborable(s);
@@ -535,12 +536,12 @@ function renderCal(){const y=cur.getFullYear(),m=cur.getMonth();$('#mtit').textC
 
 function filas(lista,fn){return lista.length?lista.map(fn).join(''):'<div class="empty">Nadie</div>'}
 function renderInfo(){const s=selDia,r=dia(s),lab=laborable(s),f=festivo(s),g=grupo(s);
- const fila=x=>`<div class="row"><span class="t">${x.hora||'—'}</span><span><span class="nm">${esc(PID[x.id].n)}</span>${x.juicio?` <span class="tag red">Juicio${x.juicioTxt?' · '+esc(x.juicioTxt):''}</span>`:''}${x.explicit&&x.tipo!==x.base?' <span class="ds">· cambiado</span>':''}</span><span class="ds">${PID[x.id].r==='jefe'?esc(PID[x.id].cargo):''}</span></div>`;
+ const fila=x=>`<div class="row"><span class="t">${x.hora||'—'}</span><span><span class="nm">${esc(PID[x.id].n)}</span>${x.juicio?x.jlista.map(t=>` <span class="tag red">Juicio${t?' · '+esc(t):''}</span>`).join(''):''}${x.explicit&&x.tipo!==x.base?' <span class="ds">· cambiado</span>':''}</span><span class="ds">${PID[x.id].r==='jefe'?esc(PID[x.id].cargo):''}</span></div>`;
  let h=`<div class="shh"><div><h3 id="dtit">${esc(larga(s))}</h3>${f?`<span class="tag red">${esc(f)}</span>`:''}<span class="tag">Refuerzo de tardes: grupo ${g}</span></div><button class="x-btn" data-close aria-label="Cerrar">×</button></div>`;
  if(lab&&r.w.length)h+=`<div class="alert"><b>Faltan mínimos</b><ul>${r.w.map(w=>`<li>${esc(w)}</li>`).join('')}</ul>${r.cob?`<p style="margin:6px 0 0">Cubre el <b>grupo ${r.cob.g}</b>: los marcados con * son suplentes.</p>`:''}</div>`;
  if(lab)h+=`<h4>MAÑANA</h4>${filas(r.M,fila)}<h4>TARDE</h4>${filas(r.T,fila)}${r.cob?`<h4>SUPLENTES DE TARDE · GRUPO ${r.cob.g}</h4>${r.cob.disp.length?r.cob.disp.map(id=>`<div class="row"><span class="t">*</span><span class="nm">${esc(PID[id].n)}</span><span class="ds">${T1430.has(id)?'14:30':'15:00'}</span></div>`).join(''):'<div class="empty">Nadie del grupo disponible</div>'}`:''}`;
  else h+=`<h4>TRABAJAN</h4>${filas(r.G,fila)}`;
- if(r.J.length)h+=`<h4>JUICIO</h4>${filas(r.J,x=>`<div class="row"><span class="t">${esc(x.juicioTxt.match(/\d{1,2}:\d{2}/)?.[0]||'—')}</span><span class="nm">${esc(PID[x.id].n)} <span class="ds">${esc(x.juicioTxt)}</span></span><span class="ds">${nombreTipo[x.tipo]}</span></div>`)}`;
+ if(r.J.length)h+=`<h4>JUICIO</h4>${r.J.flatMap(x=>x.jlista.map(t=>({x,t}))).sort((a,b)=>(a.t.match(/\d{1,2}:\d{2}/)?.[0]||'99').localeCompare(b.t.match(/\d{1,2}:\d{2}/)?.[0]||'99')).map(({x,t})=>`<div class="row"><span class="t">${esc(t.match(/\d{1,2}:\d{2}/)?.[0]||'—')}</span><span class="nm">${esc(PID[x.id].n)} <span class="ds">${esc(t.replace(/^\d{1,2}:\d{2}\s*/,''))}</span></span><span class="ds">${nombreTipo[x.tipo]}</span></div>`).join('')}`;
  h+=`<h4>LIBRES</h4>${filas(r.L,x=>`<div class="row"><span class="t">${esc(x.codigo)}</span><span class="nm">${esc(PID[x.id].n)}</span><span class="ds">${esc(COD.find(c=>c[0]===x.codigo)?.[1]||'')}</span></div>`)}`;
  $('#dinfo').innerHTML=h}
 
@@ -950,7 +951,7 @@ async function arrancar(){if(iniciado)return;iniciado=true;$('#auth').hidden=tru
  subs.push(onSnapshot(doc(db,'config','bajas'),d=>{cfgB={lista:[],...(d.data()||{})};render()},()=>{}));
  const pc=collection(db,'usuarios',me.uid,'privado');
  subs.push(onSnapshot(query(pc,where('tipo','==','nota')),sn=>{for(const k in notas)delete notas[k];sn.docs.forEach(d=>{const x=d.data();notas[x.fecha]=x.texto});if(tab==='cuadrante')renderCal()},()=>{}));
- subs.push(onSnapshot(query(pc,where('tipo','==','juicio')),sn=>{juicios=sn.docs.map(d=>({id:d.id,...d.data()}));if(tab==='juicios')renderJuicios()},()=>{}));
+ subs.push(onSnapshot(query(pc,where('tipo','==','juicio')),sn=>{juicios=sn.docs.map(d=>({id:d.id,...d.data()}));if(tab==='juicios')renderJuicios();sincronizarJuicios()},()=>{}));
  for(const es of['basica','jefes']){if(es==='basica'?!esBas():!(esJefe()||esAdmin()))continue;
   subs.push(onSnapshot(query(collection(db,'periodos'),where('escala','==',es)),sn=>{periodos[es]=sn.docs.map(d=>({id:d.id,...d.data()}));refrescarPlan(es)},()=>{}));
   subs.push(onSnapshot(query(collection(db,'elecciones'),where('escala','==',es)),sn=>{elecs[es]=sn.docs.map(d=>({id:d.id,...d.data()}));refrescarPlan(es)},()=>{}));
@@ -1013,7 +1014,7 @@ document.addEventListener('click',async ev=>{const t=ev.target.closest('button')
   if(tipo==='L'&&!cod){toast('Elige el motivo del libre.');return}
   const lgo=$('#ed-lg')?.value||'';if(tipo==='L'&&cod==='LG'&&!lgo){toast('Elige qué día de LG gastas.');return}
   const n={};if(tipo&&tipo!==b)n.tipo=tipo;if(tipo==='L'){n.codigo=cod;if(cod==='LG')n.lgOrigen=lgo}const te=tipo||b;
-  if(hora&&(te==='M'||te==='T')&&hora!==horaDef(id,te))n.hora=hora;if(j){n.juicio=true;if(jt)n.juicioTxt=jt}
+  if(hora&&(te==='M'||te==='T')&&hora!==horaDef(id,te))n.hora=hora;if(j){n.juicio=true;if(jt)n.juicioTxt=jt;const oj=T[s+'|'+id]?.juicios;if(oj?.length)n.juicios=oj}
   if(!(await aviso72(s,id,n)))return;
   t.disabled=true;if(await guardarTurno(s,id,Object.keys(n).length?n:null)){toast('Guardado');renderEditor();if(!$('#w-lg').classList.contains('hid'))cargarOpcionesLG()}t.disabled=false;return}
  if(t.id==='ed-reset'){if(!(await confirmar('¿Volver a lo previsto?','Se borra lo apuntado ese día y queda como estaba en el cuadrante.','Volver a lo previsto')))return;if(!(await aviso72(selDia,editP,null)))return;if(await guardarTurno(selDia,editP,null))renderEditor();return}
@@ -1022,7 +1023,7 @@ document.addEventListener('click',async ev=>{const t=ev.target.closest('button')
   f.lugar.value=j.lugar||'Sevilla';f.mod.value=j.mod||'Presencial';f.sol.checked=!!j.sol;f.con.checked=!!j.con;f.jur.value=j.jur||'Penal';f.sala.value=j.sala||'';f.fecha.value=j.fecha||'';f.hora.value=j.hora||'';f.citado.value=j.citado||'';f.proc.value=j.proc||'';f.inf.value=j.inf||'';
   $('#jtit').textContent='Editar juicio';$('#jcancel').classList.remove('hid');$('#jprev').classList.add('hid');jform();f.scrollIntoView({behavior:'smooth'});return}
  if(t.id==='jcancel'){resetJ();subJui='lista';renderJuicios();return}
- if(d.bj){const j=juicios.find(x=>x.id===d.bj);if(!(await confirmar('¿Borrar este juicio?',`${j?.fecha?esc(larga(j.fecha))+' · ':''}${esc(j?.jur||'')} ${esc(j?.sala||'')}. No se puede deshacer.`)))return;try{await deleteDoc(priv(d.bj));await deleteDoc(priv('foto_'+d.bj));toast('Juicio borrado')}catch(e){fail(e)}return}
+ if(d.bj){const j=juicios.find(x=>x.id===d.bj);if(!(await confirmar('¿Borrar este juicio?',`${j?.fecha?esc(larga(j.fecha))+' · ':''}${esc(j?.jur||'')} ${esc(j?.sala||'')}. No se puede deshacer.`)))return;try{await deleteDoc(priv(d.bj));if(j)await quitarJuicioTurno(j,d.bj);await deleteDoc(priv('foto_'+d.bj));toast('Juicio borrado')}catch(e){fail(e)}return}
  if(d.vfoto){const bx=$('#fx-'+d.vfoto);if(bx.innerHTML){bx.innerHTML='';return}bx.textContent='Cargando…';try{const x=await getDoc(priv('foto_'+d.vfoto));bx.innerHTML=x.exists()?`<img src="${esc(x.data().img)}" alt="Foto del juicio">`:'Sin foto'}catch(e){bx.textContent='No se pudo cargar'}return}
  if(d.blg){const o=lgOrig.find(x=>x.docId===d.blg);if(!o)return;
   if(!(await confirmar('¿Borrar este día de LG?',`${esc(diaCorto(o.fecha))} · ${esc(o.txt)}.${o.n>1?` Te quedarán ${o.n-1} de esa fecha.`:''} No se puede deshacer.`)))return;
@@ -1053,14 +1054,25 @@ document.addEventListener('change',async ev=>{const t=ev.target;
  if(t.dataset.cad){const o={...(cfgC.over||{})};if(t.value)o[t.dataset.cad]=t.value;else delete o[t.dataset.cad];cfgC={...cfgC,over:o};render();try{await setDoc(doc(db,'config','cadencia'),cfgC)}catch(e){fail(e)}return}
  if(t.dataset.pe){const a=$(`[data-adm="${t.dataset.pe}"]`);if(a)a.disabled=!t.value.trim();return}
 });
+const txtJ=j=>[j.hora,j.jur,j.sala].filter(Boolean).join(' ');
+async function turnoMio(fecha){let o=T[fecha+'|'+yo];if(!o){const x=await getDoc(doc(db,'turnos',fecha+'_'+yo));if(x.exists())o=x.data()}const{fecha:_f,persona,por,ts,...n}=o||{};return n}
+async function ponerJuicioTurno(j,id){const n=await turnoMio(j.fecha),t=txtJ(j);n.juicio=true;n.juicios=[...(n.juicios||[]).filter(x=>x.id!==id),{id,txt:t}];
+ if(n.juicioTxt&&n.juicios.some(x=>x.txt===n.juicioTxt))delete n.juicioTxt;await guardarTurno(j.fecha,yo,n)}
+async function quitarJuicioTurno(j,id){if(!j?.fecha)return;const n=await turnoMio(j.fecha);if(!n.juicio)return;const t=txtJ(j);
+ n.juicios=(n.juicios||[]).filter(x=>x.id!==id);if(n.juicioTxt===t)delete n.juicioTxt;if(!n.juicios.length){delete n.juicios;if(!n.juicioTxt)delete n.juicio}
+ await guardarTurno(j.fecha,yo,Object.keys(n).length?n:null)}
+/* Arregla días marcados antes de esta versión: añade al día los juicios que faltan. */
+const sincronizados=new Set();
+async function sincronizarJuicios(){const hoy=iso(new Date());for(const j of juicios){if(!j.fecha||j.fecha<hoy||sincronizados.has(j.id))continue;sincronizados.add(j.id);
+ try{const n=await turnoMio(j.fecha);if(n.juicio&&!(n.juicios||[]).some(x=>x.id===j.id))await ponerJuicioTurno(j,j.id)}catch(e){console.error(e)}}}
 $('#jf').addEventListener('submit',async ev=>{ev.preventDefault();
  const f=ev.target,fu=f.lugar.value==='Fuera',btn=f.querySelector('[type=submit]');
  const j={tipo:'juicio',lugar:f.lugar.value,mod:fu?f.mod.value:'',sol:fu&&f.mod.value==='WebEx'&&f.sol.checked,con:fu&&f.mod.value==='WebEx'&&f.con.checked,jur:f.jur.value,sala:f.sala.value.trim(),fecha:f.fecha.value,hora:f.hora.value,citado:f.citado.value,proc:f.proc.value.trim(),inf:f.inf.value.trim(),ts:Date.now()};
  const id=editJ||('juicio_'+Date.now().toString(36)),viejo=juicios.find(x=>x.id===id);j.foto=!!(fotoNueva||viejo?.foto);
  btn.disabled=true;
  try{if(fotoNueva)await setDoc(priv('foto_'+id),{tipo:'foto',img:fotoNueva});await setDoc(priv(id),j);
-  if(f.marcar.checked&&j.fecha){let o=T[j.fecha+'|'+yo];if(!o){const x=await getDoc(doc(db,'turnos',j.fecha+'_'+yo));if(x.exists())o=x.data()}
-   const{fecha,persona,por,ts,...n}=o||{};n.juicio=true;n.juicioTxt=[j.hora,j.jur,j.sala].filter(Boolean).join(' ');await guardarTurno(j.fecha,yo,n)}
+  if(viejo&&viejo.fecha&&(viejo.fecha!==j.fecha||!f.marcar.checked))await quitarJuicioTurno(viejo,id);
+  if(f.marcar.checked&&j.fecha)await ponerJuicioTurno(j,id);
   toast('Juicio guardado');resetJ();subJui='lista';renderJuicios()}catch(e){fail(e)}btn.disabled=false});
 $('#bjf').addEventListener('submit',async ev=>{ev.preventDefault();const f=ev.target;if(!f.d.value)return;if(f.h.value&&f.h.value<f.d.value){toast('La fecha de fin es anterior a la de inicio.');return}
  const x={persona:f.p.value,codigo:f.c.value,desde:f.d.value,hasta:f.h.value||''};
