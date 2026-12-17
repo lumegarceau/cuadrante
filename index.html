@@ -316,6 +316,7 @@ b.win{color:var(--acc)}
 <section id="t-juicios" hidden>
   <div class="subtabs" id="sub-jui"></div>
   <div id="jlistwrap"><div id="jlist"></div></div>
+  <div id="jhistwrap" class="hid"><div id="jhist"></div></div>
   <div class="card hid" id="jformwrap"><h3 id="jtit" style="margin:0 0 10px">Nuevo juicio</h3>
   <form id="jf" class="form" autocomplete="off">
     <div class="fld">Lugar<div class="seg"><label><input type="radio" name="lugar" value="Sevilla" checked>Sevilla</label><label><input type="radio" name="lugar" value="Fuera">Fuera</label></div></div>
@@ -613,8 +614,8 @@ async function webexCompanero(j,id,viejo){if(!(j.lugar==='Fuera'&&j.mod==='WebEx
   toast(`Marcado también para ${n}`)}catch(e){fail(e)}}
 function renderJuicios(){const sel=$('#jcit'),v=sel.value;sel.innerHTML='<option value="">Nadie más</option>'+P.filter(p=>p.id!==yo).map(p=>`<option value="${p.id}">${esc(p.n)}</option>`).join('');sel.value=v;jform();
  const hoy=iso(new Date()),fut=juicios.filter(j=>!j.fecha||j.fecha>=hoy).sort((a,b)=>(a.fecha||'9').localeCompare(b.fecha||'9')||(a.hora||'').localeCompare(b.hora||'')),pas=juicios.filter(j=>j.fecha&&j.fecha<hoy).sort((a,b)=>b.fecha.localeCompare(a.fecha));
- $('#sub-jui').innerHTML=[['lista',`Mis juicios${fut.length?` (${fut.length})`:''}${fut.some(j=>{const w=estadoWx(j);return w&&w.k!=='ok'})?' ⚠️':''}`],['nuevo',editJ?'Editar juicio':'Nuevo juicio']].map(([k,n])=>`<button data-subj="${k}" class="${k===subJui?'on':''}">${n}</button>`).join('');
- $('#jlistwrap').classList.toggle('hid',subJui!=='lista');$('#jformwrap').classList.toggle('hid',subJui!=='nuevo');
+ $('#sub-jui').innerHTML=[['lista',`Mis juicios${fut.length?` (${fut.length})`:''}${fut.some(j=>{const w=estadoWx(j);return w&&w.k!=='ok'})?' ⚠️':''}`],['hist',`Histórico${pas.length?` (${pas.length})`:''}`],['nuevo',editJ?'Editar juicio':'Nuevo juicio']].map(([k,n])=>`<button data-subj="${k}" class="${k===subJui?'on':''}">${n}</button>`).join('');
+ $('#jlistwrap').classList.toggle('hid',subJui!=='lista');$('#jhistwrap').classList.toggle('hid',subJui!=='hist');$('#jformwrap').classList.toggle('hid',subJui!=='nuevo');
  const falta=f=>{const n=Math.round((utc(f)-utc(hoy))/864e5);return n===0?'Hoy':n===1?'Mañana':`En ${n} días`};
  const item=(j,pasado)=>{const lug=j.lugar==='Fuera'?'Fuera · '+(j.mod||'Presencial'):'Sevilla',wx=estadoWx(j);
   return`<div class="it jit${pasado?' pas':''}"><div class="t">${j.fecha?esc(DIA[parse(j.fecha).getDay()].slice(0,3)+' '+corta(j.fecha)):'Sin fecha'}<small>${esc(j.hora||'')}</small>${!pasado&&j.fecha?`<span class="jfal">${falta(j.fecha)}</span>`:''}</div><div>
@@ -623,8 +624,8 @@ function renderJuicios(){const sel=$('#jcit'),v=sel.value;sel.innerHTML='<option
   <div id="fx-${j.id}"></div><div class="acts" style="margin-top:6px">${j.foto?`<button class="btn sec sm" data-vfoto="${j.id}">Ver foto</button>`:''}<button class="btn sec sm" data-ej="${j.id}">Editar</button><button class="btn dan sm" data-bj="${j.id}">Borrar</button></div></div></div>`};
  const sueltas=webexMias.filter(w=>w.fecha>=hoy&&!juicios.some(j=>wxDe(j).includes(w)));
  const cab=sueltas.length?`<div class="card wxin">${sueltas.map(w=>`<div class="wxrow"><p><b>${esc(PID[w.por]?.n||'')}</b> ${w.estado==='concedida'?'tiene <b>concedida</b>':'ha <b>solicitado</b>'} la WebEx también para ti:</p><p>${esc(DIA[parse(w.fecha).getDay()].slice(0,3)+' '+corta(w.fecha))}${w.hora?' · '+esc(w.hora):''} · ${esc(w.jur||'')} ${esc(w.sala||'')}${w.proc?' · Proc. '+esc(w.proc):''}</p><div class="acts"><button class="btn sm" data-wxadd="${w.id}">Añadir a mis juicios</button><button class="btn sec sm" data-wxdel="${w.id}">Descartar</button></div></div>`).join('')}</div>`:'';
- $('#jlist').innerHTML=cab+(fut.length?`<div class="card list">${fut.map(j=>item(j,false)).join('')}</div>`:`<div class="card"><p class="empty" style="margin:0">No tienes juicios pendientes.</p><button class="btn" data-subj="nuevo" style="margin-top:10px">Apuntar un juicio</button></div>`)
-  +(pas.length?`<details class="todos card"><summary>Juicios pasados (${pas.length})</summary><div class="list">${pas.map(j=>item(j,true)).join('')}</div></details>`:'')}
+ $('#jlist').innerHTML=cab+(fut.length?`<div class="card list">${fut.map(j=>item(j,false)).join('')}</div>`:`<div class="card"><p class="empty" style="margin:0">No tienes juicios pendientes.${pas.length?' Los ya celebrados están en «Histórico».':''}</p><button class="btn" data-subj="nuevo" style="margin-top:10px">Apuntar un juicio</button></div>`)
+; $('#jhist').innerHTML=pas.length?`<p class="note" style="margin:0 2px 8px">Juicios ya celebrados, del más reciente al más antiguo.</p><div class="card list">${pas.map(j=>item(j,true)).join('')}</div>`:'<div class="card"><p class="empty" style="margin:0">Todavía no hay juicios celebrados.</p></div>'}
 function resetJ(){editJ=null;fotoNueva=null;$('#jf').reset();$('#jprev').classList.add('hid');$('#jtit').textContent='Nuevo juicio';$('#jcancel').classList.add('hid');jform()}
 function comprimir(file){return new Promise((ok,ko)=>{const img=new Image(),u=URL.createObjectURL(file);img.onload=()=>{const k=Math.min(1,1200/Math.max(img.naturalWidth,img.naturalHeight)),c=document.createElement('canvas');c.width=Math.round(img.naturalWidth*k);c.height=Math.round(img.naturalHeight*k);c.getContext('2d').drawImage(img,0,0,c.width,c.height);let q=.75,d=c.toDataURL('image/jpeg',q);while(d.length>700000&&q>.3){q-=.1;d=c.toDataURL('image/jpeg',q)}URL.revokeObjectURL(u);ok(d)};img.onerror=ko;img.src=u})}
 const priv=id=>doc(db,'usuarios',me.uid,'privado',id);
