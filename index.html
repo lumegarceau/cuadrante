@@ -219,6 +219,7 @@ main{padding-top:10px}
 .aviso72 svg{width:56px;height:56px}.aviso72 h3{margin:4px 0 0;font-size:21px;font-weight:800}.aviso72 p{margin:4px 0 12px;font-size:16px;line-height:1.45}
 .aviso72 .btn{min-width:160px;min-height:50px;font-size:17px}
 .avcard{background:#fff6dc;color:#3a2a00;border:1px solid #f5c400;border-radius:18px;padding:12px 16px;margin:0 0 12px}
+.cav{background:#eef4ff;border-color:#9bb8ff;color:var(--ink)}.cav .avh .btn{background:var(--navy);border-color:var(--navy)}.cav .avrow{border-top-color:#c9dbff}
 .avh{display:flex;justify-content:space-between;align-items:center;gap:10px}.avh .btn{background:#3a2a00;border-color:#3a2a00}
 .avrow{display:flex;justify-content:space-between;gap:10px;padding:8px 0 0;margin-top:8px;border-top:1px solid rgba(58,42,0,.15);font-size:15px}.avrow small{flex:none;opacity:.7}
 .rmh{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:10px}
@@ -289,6 +290,7 @@ b.win{color:var(--acc)}
     <div class="me" id="me">Conectando…</div>
     <button class="mi hid" data-instalar><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 2v8m0 0L4.8 6.8M8 10l3.2-3.2M3 13h10" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>Instalar app</button>
     <button class="mi" data-activar><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 2.2a4 4 0 0 0-4 4v2.6L2.8 11h10.4L12 8.8V6.2a4 4 0 0 0-4-4zM6.5 13a1.6 1.6 0 0 0 3 0" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/></svg>Activar avisos en este móvil</button>
+    <button class="mi" data-probar><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 8.5l3 3 7-7" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>Probar avisos</button>
     <button class="mi" id="salir"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M6 2.5H3.5v11H6M10 5l3 3-3 3M13 8H6" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>Cerrar sesión</button>
   </div>
 </header>
@@ -361,8 +363,8 @@ b.win{color:var(--acc)}
   <div id="jefes-gen">
   <div class="card" id="card-avisos"><h3 style="margin:0 0 8px">Cómo quieres recibir los cambios</h3>
   <div class="seg" id="modo"><label><input type="radio" name="modo" value="inmediata">Aviso al móvil</label><label><input type="radio" name="modo" value="informe">Informe al entrar</label><label><input type="radio" name="modo" value="ambos">Los dos</label></div>
-  <p class="note">Solo avisa de cambios en días de los próximos 7 días; el resto queda en el registro de cambios. Aviso al móvil: te llega una notificación aunque tengas la app cerrada (tarda hasta unos 10 minutos). Informe: al abrir la app ves lo cambiado desde tu última visita.</p>
-  <button class="btn sec" id="notif">Activar avisos en este móvil</button><p class="note" id="notifst"></p></div>
+  <p class="note">Solo avisa de cambios en días de los próximos 7 días; el resto queda en el registro de cambios. Aviso al móvil: te llega una notificación aunque tengas la app cerrada (tarda entre 5 y 15 minutos). Informe: arriba de la app te aparecen los cambios hasta que pulsas «Visto».</p>
+  <div class="acts"><button class="btn sec" id="notif">Activar avisos en este móvil</button><button class="btn sec" data-probar>Probar avisos</button></div><p class="note" id="notifst"></p></div>
   <div class="card"><h3 style="margin:0 0 8px">Registro de cambios</h3>
   <label class="fld" style="max-width:16em">Funcionario<select id="lf"></select></label><div class="list log" id="log"></div></div>
   <div class="card"><h3 style="margin:0 0 4px">Grupo que cubre las tardes</h3><p class="note" style="margin:0 0 8px">Rotación A-B-C semanal: semana del 30 nov 2026 = B; semanas del 4 y del 11 de enero de 2027 = B y desde ahí C, A, B… Cambia el grupo en las semanas especiales.</p><div id="cad"></div></div>
@@ -750,8 +752,9 @@ const subDe=es=>es==='basica'?subB:subJ;
 function pendientesPer(){const hoy=iso(new Date()),out=[];for(const es of['basica','jefes'])for(const p of periodos[es])if((p.participantes||[]).includes(yo)&&p.hasta>=hoy&&!elecs[es].some(x=>x.periodo===p.id&&x.persona===yo&&(x.dias||[]).length))out.push(p);return out}
 function renderPendientes(){const l=pendientesPer(),el=$('#pendPer');if(!el)return;
  el.innerHTML=l.length?`<div class="pendcard"><b>${l.length===1?'Tienes un periodo para elegir tus días':`Tienes ${l.length} periodos para elegir tus días`}</b>${l.map(p=>`<div class="pendrow"><span>${esc(p.nombre||NCAT[p.cat])}<small>${esc(corta(p.desde))} – ${esc(corta(p.hasta))} · ${p.dias} día${p.dias>1?'s':''}</small></span><button class="btn sm" data-ir="${p.escala}|${p.cat}">Elegir</button></div>`).join('')}</div>`:''}
-function renderAvisos(){const el=$('#misAvisos');if(!el)return;const leido=ms(perfil.avisosLeidos)||0,l=misAvisos.filter(a=>ms(a.ts)>leido);
- el.innerHTML=l.length?`<div class="avcard"><div class="avh"><b>${l.length===1?'Tienes un aviso':`Tienes ${l.length} avisos`}</b><button class="btn sm" data-avok>Entendido</button></div>${l.slice(0,8).map(a=>{const d=new Date(ms(a.ts)||Date.now());return`<div class="avrow"><span>${esc(a.texto)}</span><small>${d.getDate()} ${mes3[d.getMonth()]} ${pad(d.getHours())}:${pad(d.getMinutes())}</small></div>`}).join('')}</div>`:''}
+function renderAvisos(){const el=$('#misAvisos');if(!el)return;const cs=cambiosSinLeer();
+ const hcs=cs.length?`<div class="avcard cav"><div class="avh"><b>${cs.length===1?'Un cambio en los próximos 7 días':`${cs.length} cambios en los próximos 7 días`}</b><button class="btn sm" data-cvok>Visto</button></div>${cs.slice(0,10).map(c=>`<div class="avrow"><span><b>${esc(PID[c.persona]?.n||'')}</b> · ${esc(corta(c.fecha))}: ${esc(c.antes)} → <b>${esc(c.despues)}</b>${c.autor!==c.persona?` <small>(por ${esc(PID[c.autor]?.n||'')})</small>`:''}</span></div>`).join('')}</div>`:'';const leido=ms(perfil.avisosLeidos)||0,l=misAvisos.filter(a=>ms(a.ts)>leido);
+ el.innerHTML=hcs+(l.length?`<div class="avcard"><div class="avh"><b>${l.length===1?'Tienes un aviso':`Tienes ${l.length} avisos`}</b><button class="btn sm" data-avok>Entendido</button></div>${l.slice(0,8).map(a=>{const d=new Date(ms(a.ts)||Date.now());return`<div class="avrow"><span>${esc(a.texto)}</span><small>${d.getDate()} ${mes3[d.getMonth()]} ${pad(d.getHours())}:${pad(d.getMinutes())}</small></div>`}).join('')}</div>`:'')}
 function refrescarPlan(es){renderPendientes();tabsHTML();if((es==='basica'&&tab==='basica')||(es==='jefes'&&tab==='jefes'))renderPlan(es)}
 function rangos(dias){const d=[...dias].sort();const out=[];let a=null,b=null;
  for(const s of d){if(b&&iso(add(parse(b),1))===s){b=s;continue}if(a)out.push([a,b]);a=b=s}if(a)out.push([a,b]);
@@ -941,9 +944,16 @@ async function importarDic(btn){btn.disabled=true;const st=$('#imp-st');let n=0;
  catch(e){st.textContent=`Se cargaron ${n} de ${IMP_DIC.length}.`;fail(e)}btn.disabled=false}
 
 /* ---------- informe y avisos ---------- */
+function cambiosSinLeer(){if(!esJefe()||perfil.modo==='inmediata')return[];const leido=Math.max(ms(perfil.cambiosLeidos)||0,0);return cambios.filter(c=>ms(c.ts)>leido&&c.autor!==yo&&en7(c.fecha))}
 const en7=f=>{const h=iso(new Date());return f>=h&&f<=iso(add(new Date(),7))};
 function informe(prev){const l=cambios.filter(c=>ms(c.ts)>prev&&c.autor!==yo&&en7(c.fecha));
  if(l.length&&perfil.modo!=='inmediata'){$('#m2').innerHTML=`<div class="shh"><h3>Cambios desde tu última visita</h3><button class="x-btn" data-close2 aria-label="Cerrar">×</button></div><p class="note">${l.length} cambio${l.length>1?'s':''}</p><div class="list log">${l.map(linea).join('')}</div>`;$('#ov2').classList.add('on')}}
+async function probarAvisos(){const tk=(perfil.tokens||[]).length;let local='';
+ try{if(!('Notification' in window))local='Este navegador no admite avisos.';else if(Notification.permission!=='granted')local='Los avisos están bloqueados o sin permitir para esta web en este móvil.';
+  else{const reg=await navigator.serviceWorker.getRegistration('./');if(reg){await reg.showNotification('Cuadrante',{body:'Prueba en este móvil: si ves esto, el móvil muestra los avisos.',icon:'icon-192.png',tag:'prueba-local'});local='Te acabamos de mandar un aviso de prueba a este móvil.'}else local='La app no está preparada para avisos en este móvil. Pulsa «Activar avisos en este móvil».'}}catch(e){local='No se pudo mostrar el aviso de prueba: '+(e.message||e)}
+ let remoto='';if(tk){try{await addDoc(collection(db,'avisos'),{para:[yo],texto:'Prueba de aviso desde el servidor. Si te llega con la app cerrada, todo funciona.',fecha:iso(new Date()),persona:yo,por:yo,ts:serverTimestamp()});remoto=`También te llegará un aviso desde el servidor en unos 5–15 minutos. Cierra la app para comprobarlo.`}catch(e){remoto='No se pudo pedir el aviso del servidor.'}}
+ else remoto='Todavía no hay ningún móvil tuyo dado de alta para avisos: pulsa «Activar avisos en este móvil».';
+ $('#m2').innerHTML=`<div class="shh"><h3>Prueba de avisos</h3><button class="x-btn" data-close2 aria-label="Cerrar">×</button></div><ol class="pasos"><li>${esc(local)}</li><li>${esc(remoto)}</li></ol><p class="note">Móviles dados de alta: ${tk}. Modo elegido: ${esc({inmediata:'aviso al móvil',informe:'informe al entrar',ambos:'los dos'}[perfil.modo]||'los dos')}.</p>`;$('#ov2').classList.add('on')}
 async function activarAvisos(){const st={set textContent(v){const e=$('#notifst');if(e&&tab==='jefes'&&esJefe())e.textContent=v;else toast(v)}};
  try{if(!(await isSupported())||!('serviceWorker' in navigator)){st.textContent='Este navegador no admite avisos. En iPhone, primero añade la app a la pantalla de inicio desde Safari (Compartir → Añadir a pantalla de inicio) y ábrela desde ahí.';return}
   const perm=await Notification.requestPermission();if(perm!=='granted'){st.textContent='Has bloqueado los avisos. Actívalos en los ajustes del navegador para esta web.';return}
@@ -990,8 +1000,9 @@ async function arrancar(){if(iniciado)return;iniciado=true;$('#auth').hidden=tru
  if(esBas())subs.push(onSnapshot(collection(db,'basica'),sn=>{prefs=sn.docs.map(d=>({id:d.id,...d.data({serverTimestamps:'estimate'})}));if(tab==='basica')renderBasica()},()=>{}));
  if(esJefe()||esAdmin()){let first=true;const t0=Date.now();
   subs.push(onSnapshot(query(collection(db,'cambios'),orderBy('ts','desc'),limit(400)),sn=>{cambios=sn.docs.map(d=>({id:d.id,...d.data({serverTimestamps:'estimate'})}));
-   if(first){first=false;if(esJefe())informe(prev)}
+   if(first){if(!sn.metadata?.fromCache)first=false}
    else for(const ch of sn.docChanges()){const c=ch.doc.data({serverTimestamps:'estimate'});if(ch.type==='added'&&ms(c.ts)>t0&&c.autor!==yo&&en7(c.fecha)){if(tab!=='jefes')nuevos++;if(perfil.modo!=='informe')toast(`${PID[c.persona]?.n} · ${corta(c.fecha)}: ${c.antes} → ${c.despues}`)}}
+   renderAvisos();
    if(tab==='jefes')renderJefes();else tabsHTML()},()=>{}))}}
 
 /* ---------- acceso ---------- */
@@ -1028,6 +1039,8 @@ onAuthStateChanged(auth,u=>{if(!u){me=null;yo=null;subs.forEach(f=>f());subs=[];
 document.addEventListener('click',async ev=>{const t=ev.target.closest('button');if(!t)return;const d=t.dataset;
  if(await clicPlan(t,d))return;
  if(t.id==='menu'){const p=$('#menupan');p.hidden=!p.hidden;t.setAttribute('aria-expanded',String(!p.hidden));return}
+ if('cvok' in d){perfil.cambiosLeidos=Date.now();renderAvisos();try{await updateDoc(doc(db,'usuarios',me.uid),{cambiosLeidos:serverTimestamp()})}catch(e){}return}
+ if('probar' in d){$('#menupan').hidden=true;probarAvisos();return}
  if('avok' in d){perfil.avisosLeidos=Date.now();renderAvisos();try{await updateDoc(doc(db,'usuarios',me.uid),{avisosLeidos:serverTimestamp()})}catch(e){}return}
  if('activar' in d){$('#menupan').hidden=true;activarAvisos();return}
  if('instalar' in d){$('#menupan').hidden=true;instalar();return}

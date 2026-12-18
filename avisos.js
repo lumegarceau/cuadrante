@@ -50,11 +50,14 @@ async function avisosCompaneros(est) {
   const cambios = snap.docs.map(d => d.data());
 
   const jefes = await db.collection('usuarios').where('persona', 'in', ['cobos', 'antonio', 'gonzalo']).get();
+  console.log(`${cambios.length} cambio(s) nuevo(s). Avisos para días entre ${HOY} y ${LIMITE}.`);
+  if (jefes.empty) console.log('Ningún jefe ha entrado todavía en la app.');
   for (const u of jefes.docs) {
     const p = u.data();
-    if (p.modo === 'informe' || !p.tokens || !p.tokens.length) continue;
     const suyos = cambios.filter(c => c.autor !== p.persona && c.fecha >= HOY && c.fecha <= LIMITE);
-    if (!suyos.length) continue;
+    if (p.modo === 'informe') { console.log(`${p.persona}: eligió solo informe al entrar, no se le manda al móvil.`); continue; }
+    if (!p.tokens || !p.tokens.length) { console.log(`${p.persona}: no tiene ningún móvil con avisos activados.`); continue; }
+    if (!suyos.length) { console.log(`${p.persona}: ningún cambio en los próximos 7 días que avisar.`); continue; }
     const mensajes = suyos.length > 3
       ? [{ title: `${suyos.length} cambios en el cuadrante`, body: suyos.slice(0, 4).map(c => `${NOMBRES[c.persona]} ${fecha(c.fecha)}`).join(' · ') + '…' }]
       : suyos.map(c => ({ title: `${NOMBRES[c.persona]} · ${fecha(c.fecha)}`, body: `${c.antes} → ${c.despues}${c.autor !== c.persona ? ` (por ${NOMBRES[c.autor]})` : ''}` }));
